@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الملزمات الذكية — SmartEdu</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+
+    <!-- jsPDF for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- FileSaver for downloads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <link rel="stylesheet" href="../css/Chat_PDF.css">
+    <link rel="stylesheet" href="../css/AI_Tools.css">
+    <link rel="stylesheet" href="../css/ai_creative_tools.css">
+</head>
+
+<body>
+
+    <!-- Reading Progress Bar -->
+    <div class="reading-progress" id="readingProgress"></div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-header-brand">
+                <i class="fas fa-graduation-cap"></i>
+                <span>Smart<span class="brand-accent">Edu</span></span>
+            </div>
+            <button class="sidebar-close-btn" id="sidebarToggle" type="button">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="lectureSearch" placeholder="ابحث عن محاضرة..." autocomplete="off" />
+        </div>
+        <div class="sidebar-lectures" id="sidebarLectures">
+            <!-- Lectures will be loaded here -->
+        </div>
+        <div class="sidebar-footer">
+            <a href="../html/Home.html" class="sidebar-link">
+                <i class="fas fa-home"></i> الرئيسية
+            </a>
+        </div>
+    </div>
+
+    <!-- Sidebar Open Button (Fixed — outside sidebar) -->
+    <button class="sidebar-open-btn" id="sidebarOpenBtn" type="button">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+        <!-- PDF Content Area -->
+        <div class="content" id="content">
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="welcome-icon">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <h2>مرحباً بك في المساعد التعليمي الذكي </h2>
+                <p>اختر محاضرة من القائمة الجانبية للبدء</p>
+                <div class="welcome-features">
+                    <div class="welcome-feature">
+                        <i class="fas fa-robot"></i>
+                        <span>مساعد ذكي بالذكاء الاصطناعي</span>
+                    </div>
+                    <div class="welcome-feature">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>استعراض المحاضرات</span>
+                    </div>
+                    <div class="welcome-feature">
+                        <i class="fas fa-download"></i>
+                        <span>تنزيل التلخيصات PDF/Word</span>
+                    </div>
+                </div>
+            </div>
+            <div id="pdf-progress" class="pdf-progress">
+                <div id="pdf-progress-bar" class="pdf-progress-bar">0%</div>
+            </div>
+        </div>
+
+        <!-- Chat Panel -->
+        <div class="chat-panel hidden" id="chatPanel">
+            <!-- Resize Handle -->
+            <div class="chat-resize-handle" id="chatResizeHandle"></div>
+            <!-- Chat Header / Toolbar -->
+            <div class="chat-header">
+                <!-- Row 1: Bot Info + Model Switcher -->
+                <div class="chat-header-top">
+                    <div class="chat-header-info">
+                        <div class="chat-avatar bot-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="chat-header-text">
+                            <h3>المساعد الذكي</h3>
+                            <span class="online-status"><span class="status-dot"></span> متصل</span>
+                        </div>
+                    </div>
+                    <button class="chat-close-btn" id="chatCloseBtn" title="إغلاق الشات" type="button">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <!-- Model Switcher -->
+                    <div class="model-switcher" id="modelSwitcher">
+                        <button class="tool-btn model-switcher-btn" id="modelSwitcherBtn" title="تبديل النموذج"
+                            type="button">
+                            <i class="fas fa-brain"></i>
+                            <span class="model-name-short" id="modelNameShort">Llama 70B</span>
+                            <i class="fas fa-chevron-down model-arrow"></i>
+                        </button>
+                        <div class="model-dropdown" id="modelDropdown">
+                            <div class="model-dropdown-header">اختر نموذج الذكاء الاصطناعي</div>
+                            <button class="model-option active" data-model="groq/llama-3.3-70b" type="button">
+                                <div class="model-option-info">
+                                    <span class="model-option-name">🦙 Llama 3.3 70B</span>
+                                    <span class="model-option-desc">أقوى نماذج Meta عبر Groq — دقيق وسريع</span>
+                                </div>
+                                <span class="model-badge free">Groq</span>
+                            </button>
+                            <button class="model-option" data-model="groq/llama-3.1-8b" type="button">
+                                <div class="model-option-info">
+                                    <span class="model-option-name">⚡ Llama 3.1 8B</span>
+                                    <span class="model-option-desc">خفيف وسريع جداً — ردود فورية</span>
+                                </div>
+                                <span class="model-badge free">Groq</span>
+                            </button>
+                            <button class="model-option" data-model="gemini/gemini-2.5-flash" type="button">
+                                <div class="model-option-info">
+                                    <span class="model-option-name">✨ Gemini 2.5 Flash</span>
+                                    <span class="model-option-desc">أذكى نماذج Google — دقة عالية وسياق واسع</span>
+                                </div>
+                                <span class="model-badge"
+                                    style="background:linear-gradient(135deg,#4285f4,#34a853);color:#fff;">Google</span>
+                            </button>
+                        </div>
+
+                    </div>
+                    <!-- Reasoning Mode Toggle -->
+                    <div class="reasoning-toggle-wrapper" id="reasoningToggleWrapper" style="display:none;">
+                        <label class="reasoning-toggle" title="تفعيل وضع التفكير العميق">
+                            <input type="checkbox" id="reasoningToggle" />
+                            <span class="reasoning-slider"></span>
+                            <span class="reasoning-label">
+                                <i class="fas fa-lightbulb"></i>
+                                <span>Reasoning</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Row 2: Compact Toolbar -->
+                <div class="chat-toolbar">
+                    <button class="tool-btn" id="summarizeBtn" data-tooltip="تلخيص" type="button">
+                        <i class="fas fa-magic"></i>
+                    </button>
+                    <button class="tool-btn" id="flashcardsBtn" data-tooltip="بطاقات" type="button">
+                        <i class="fas fa-layer-group"></i>
+                    </button>
+                    <button class="tool-btn" id="quizBtn" data-tooltip="اختبار" type="button">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button class="tool-btn" id="mindmapBtn" data-tooltip="خريطة ذهنية" type="button">
+                        <i class="fas fa-project-diagram"></i>
+                    </button>
+                    <button class="tool-btn" id="bookmarksBtn" data-tooltip="مرجعيات" type="button">
+                        <i class="fas fa-bookmark"></i>
+                    </button>
+                    <span class="toolbar-divider"></span>
+                    <button class="tool-btn" id="visualExplainerBtn" data-tooltip="شرح مرئي" type="button">
+                        <i class="fas fa-diagram-project"></i>
+                    </button>
+                    <button class="tool-btn" id="difficultyBtn" data-tooltip="تحليل الصعوبة" type="button">
+                        <i class="fas fa-gauge-high"></i>
+                    </button>
+                    <button class="tool-btn" id="studyPlanBtn" data-tooltip="خطة دراسة" type="button">
+                        <i class="fas fa-calendar-check"></i>
+                    </button>
+                    <button class="tool-btn" id="conceptConnectorBtn" data-tooltip="ربط المفاهيم" type="button">
+                        <i class="fas fa-circle-nodes"></i>
+                    </button>
+                    <button class="tool-btn" id="smartExamplesBtn" data-tooltip="أمثلة ذكية" type="button">
+                        <i class="fas fa-lightbulb"></i>
+                    </button>
+                    <button class="tool-btn" id="speedChallengeBtn" data-tooltip="تحدي السرعة" type="button">
+                        <i class="fas fa-bolt-lightning"></i>
+                    </button>
+                    <button class="tool-btn" id="cornellNotesBtn" data-tooltip="ملاحظات Cornell" type="button">
+                        <i class="fas fa-note-sticky"></i>
+                    </button>
+                    <span class="toolbar-divider"></span>
+                    <!-- ✨ Creative AI Tools v2.0 -->
+                    <button class="tool-btn" id="deepUnderstandBtn" data-tooltip="محلل الفهم" type="button"
+                        style="color:#8b5cf6">
+                        <i class="fas fa-brain"></i>
+                    </button>
+                    <button class="tool-btn" id="voiceTeacherBtn" data-tooltip="مدرس صوتي" type="button"
+                        style="color:#06b6d4">
+                        <i class="fas fa-microphone-lines"></i>
+                    </button>
+                    <button class="tool-btn" id="examOracleBtn" data-tooltip="توقع الامتحان" type="button"
+                        style="color:#f59e0b">
+                        <i class="fas fa-gem"></i>
+                    </button>
+                    <button class="tool-btn" id="knowledgeBuilderBtn" data-tooltip="بانٍ المعرفة" type="button"
+                        style="color:#10b981">
+                        <i class="fas fa-sitemap"></i>
+                    </button>
+                    <button class="tool-btn" id="contentVisualizerBtn" data-tooltip="محتوى مرئي" type="button"
+                        style="color:#f43f5e">
+                        <i class="fas fa-chart-gantt"></i>
+                    </button>
+                    <span class="toolbar-divider"></span>
+                    <button class="tool-btn tool-btn-pdf" id="exportPdfBtn" data-tooltip="PDF" type="button">
+                        <i class="fas fa-file-pdf"></i>
+                    </button>
+                    <button class="tool-btn tool-btn-word" id="exportWordBtn" data-tooltip="Word" type="button">
+                        <i class="fas fa-file-word"></i>
+                    </button>
+                    <span class="toolbar-divider"></span>
+                    <button class="tool-btn" id="searchToggleBtn" data-tooltip="بحث" type="button">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <button class="tool-btn" id="pomodoroBtn" data-tooltip="بومودورو" type="button">
+                        <i class="fas fa-clock"></i>
+                    </button>
+                    <button class="tool-btn tool-btn-danger" id="clearChatBtn" data-tooltip="مسح" type="button">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                    <button class="tool-btn" id="themeToggleBtn" data-tooltip="السمة" type="button">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button class="tool-btn" id="shortcutsBtn" data-tooltip="⌨️" type="button">
+                        <i class="fas fa-keyboard"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Search Bar -->
+            <div class="chat-search-bar" id="chatSearchBar" style="display:none;">
+                <i class="fas fa-search"></i>
+                <input type="text" id="chatSearchInput" placeholder="ابحث في المحادثة..." autocomplete="off" />
+                <span class="search-count" id="searchCount"></span>
+                <button class="search-close-btn" id="chatSearchClose" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+
+            <!-- Chat Messages -->
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai-message animate-in">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            <p>مرحباً بك في مساعدك الذكي! 🎓</p>
+                            <p>اختر محاضرة من القائمة الجانبية ثم اطرح أسئلتك وسأساعدك في فهم المحتوى.</p>
+                        </div>
+                        <span class="message-time" id="welcomeTime"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions" id="quickActions">
+                <button class="quick-action-btn" data-prompt="لخص لي هذه المحاضرة بشكل مختصر ومنظم" type="button">
+                    <i class="fas fa-compress-alt"></i> لخص المحاضرة
+                </button>
+                <button class="quick-action-btn" data-prompt="ما هي النقاط الرئيسية والمفاهيم الأساسية في هذه المحاضرة؟"
+                    type="button">
+                    <i class="fas fa-key"></i> النقاط الرئيسية
+                </button>
+                <button class="quick-action-btn" data-prompt="اشرح لي المفاهيم الصعبة في هذه المحاضرة بأسلوب مبسط"
+                    type="button">
+                    <i class="fas fa-lightbulb"></i> المفاهيم الصعبة
+                </button>
+                <button class="quick-action-btn" data-prompt="أعطني 10 أسئلة وأجوبة مهمة للمراجعة من هذه المحاضرة"
+                    type="button">
+                    <i class="fas fa-question-circle"></i> أسئلة للمراجعة
+                </button>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-area">
+                <button class="voice-btn" id="voiceBtn" title="إدخال صوتي" type="button">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <input type="text" id="chatInput" placeholder="اكتب سؤالك هنا..." autocomplete="off" />
+                <button class="send-btn" id="sendBtn" type="button">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+                <button class="stop-btn" id="stopBtn" style="display:none;" type="button">
+                    <i class="fas fa-stop"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Toggle Button -->
+    <div class="ai-fab" id="aiFab">
+        <i class="fas fa-robot"></i>
+        <span class="fab-pulse"></span>
+    </div>
+
+    <!-- Summary Modal -->
+    <div class="modal-overlay" id="summaryModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-magic"></i> تلخيص المحاضرة</h3>
+                <button class="modal-close" id="closeSummaryModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="summaryContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <p>جاري تلخيص المحاضرة...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn" id="downloadSummaryPdf" type="button"><i class="fas fa-file-pdf"></i> تنزيل
+                    PDF</button>
+                <button class="modal-btn" id="downloadSummaryWord" type="button"><i class="fas fa-file-word"></i> تنزيل
+                    Word</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flashcards Modal -->
+    <div class="modal-overlay" id="flashcardsModal">
+        <div class="modal-container flashcards-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-layer-group"></i> البطاقات التعليمية</h3>
+                <button class="modal-close" id="closeFlashcardsModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="flashcardsContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <p>جاري إنشاء البطاقات...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn" id="prevCard" type="button"><i class="fas fa-arrow-right"></i> السابق</button>
+                <span class="card-counter" id="cardCounter">0/0</span>
+                <button class="modal-btn" id="nextCard" type="button">التالي <i class="fas fa-arrow-left"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bookmarks Modal -->
+    <div class="modal-overlay" id="bookmarksModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-bookmark"></i> العلامات المرجعية</h3>
+                <button class="modal-close" id="closeBookmarksModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="bookmarksContent">
+                <p class="empty-bookmarks">لا توجد علامات مرجعية بعد. اضغط على أيقونة 🔖 بجانب أي رد لحفظه.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Modal -->
+    <div class="modal-overlay" id="quizModal">
+        <div class="modal-container quiz-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-question-circle"></i> اختبار تفاعلي</h3>
+                <button class="modal-close" id="closeQuizModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="quizContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء الاختبار...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="quiz-score-label" id="quizScore"></span>
+                <button class="modal-btn" id="restartQuiz" style="display:none;" type="button"><i
+                        class="fas fa-redo"></i> إعادة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mind Map Modal -->
+    <div class="modal-overlay" id="mindmapModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-project-diagram"></i> الخريطة الذهنية</h3>
+                <button class="modal-close" id="closeMindmapModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="mindmapContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء الخريطة الذهنية...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div class="modal-overlay" id="shortcutsModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-keyboard"></i> اختصارات لوحة المفاتيح</h3>
+                <button class="modal-close" id="closeShortcutsModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="shortcuts-list">
+                    <div class="shortcut-item"><kbd>Enter</kbd><span>إرسال الرسالة</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + K</kbd><span>بحث في المحادثة</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + /</kbd><span>عرض الاختصارات</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + L</kbd><span>مسح المحادثة</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl + Shift + T</kbd><span>تبديل السمة</span></div>
+                    <div class="shortcut-item"><kbd>Escape</kbd><span>إغلاق النوافذ</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Explainer Modal -->
+    <div class="modal-overlay" id="visualExplainerModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-diagram-project"></i> الشرح المرئي التفاعلي</h3>
+                <button class="modal-close" id="closeVisualExplainerModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="visualExplainerContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء الشرح المرئي...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Difficulty Analyzer Modal -->
+    <div class="modal-overlay" id="difficultyModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-gauge-high"></i> تحليل صعوبة المحاضرة</h3>
+                <button class="modal-close" id="closeDifficultyModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="difficultyContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري تحليل المحاضرة...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Study Plan Modal -->
+    <div class="modal-overlay" id="studyPlanModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-calendar-check"></i> خطة الدراسة الذكية</h3>
+                <button class="modal-close" id="closeStudyPlanModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="studyPlanContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء خطة الدراسة...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Concept Connector Modal -->
+    <div class="modal-overlay" id="conceptConnectorModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-circle-nodes"></i> ربط المفاهيم</h3>
+                <button class="modal-close" id="closeConceptConnectorModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="conceptConnectorContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري تحليل وربط المفاهيم...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Examples Modal -->
+    <div class="modal-overlay" id="smartExamplesModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-lightbulb"></i> أمثلة ذكية من الحياة الواقعية</h3>
+                <button class="modal-close" id="closeSmartExamplesModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="smartExamplesContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء الأمثلة الذكية...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Speed Challenge Modal -->
+    <div class="modal-overlay" id="speedChallengeModal">
+        <div class="modal-container quiz-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-bolt-lightning"></i> ⚡ تحدي السرعة</h3>
+                <button class="modal-close" id="closeSpeedChallengeModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="speedChallengeContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري تحضير التحدي...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="quiz-score-label" id="speedScore"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cornell Notes Modal -->
+    <div class="modal-overlay" id="cornellNotesModal">
+        <div class="modal-container mindmap-modal-container">
+            <div class="modal-header">
+                <h3><i class="fas fa-note-sticky"></i> ملاحظات Cornell الذكية</h3>
+                <button class="modal-close" id="closeCornellNotesModal" type="button"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="cornellNotesContent">
+                <div class="modal-loading">
+                    <div class="spinner-dots"><span></span><span></span><span></span></div>
+                    <p>جاري إنشاء ملاحظات Cornell...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn" id="downloadCornellPdf" type="button"><i class="fas fa-file-pdf"></i> تنزيل
+                    PDF</button>
+                <button class="modal-btn" id="downloadCornellWord" type="button"><i class="fas fa-file-word"></i> تنزيل
+                    Word</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pomodoro Timer Widget -->
+    <div class="pomodoro-widget" id="pomodoroWidget" style="display:none;">
+        <div class="pomodoro-header">
+            <span class="pomodoro-title">⏱️ بومودورو</span>
+            <button class="pomodoro-close-btn" id="pomodoroClose" type="button"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="pomodoro-display" id="pomodoroTimer">25:00</div>
+        <div class="pomodoro-status" id="pomodoroStatus">وقت الدراسة 📚</div>
+        <div class="pomodoro-progress-track">
+            <div class="pomodoro-progress-fill" id="pomodoroProgress"></div>
+        </div>
+        <div class="pomodoro-controls">
+            <button class="pomodoro-ctrl-btn" id="pomodoroStart" type="button"><i class="fas fa-play"></i></button>
+            <button class="pomodoro-ctrl-btn" id="pomodoroPause" type="button" style="display:none;"><i
+                    class="fas fa-pause"></i></button>
+            <button class="pomodoro-ctrl-btn pomodoro-reset" id="pomodoroReset" type="button"><i
+                    class="fas fa-redo"></i></button>
+        </div>
+    </div>
+
+    <!-- PocketBase -->
+    <script src="../lib/pocketbase.umd.js"></script>
+
+    <!-- Export Utilities -->
+    <script src="../js/export_utils.js"></script>
+
+    <script>
+        // ─── Initialization ───
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+
+        const pb = new PocketBase('http://127.0.0.1:8090');
+        pb.autoCancellation(false);
+        pb.authStore.onChange(() => { });
+
+        // ─── OpenRouter AI Models ───
+        const OPENROUTER_API_KEY = 'YOUR_OPENROUTER_API_KEY_HERE';
+        const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+
+        // ─── Groq API ───
+        const GROQ_API_KEY = 'YOUR_GROQ_API_KEY_HERE';
+        const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+
+        // ─── Google Gemini API ───
+        const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY_HERE';
+        const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+        const AI_MODELS = {
+            'groq/llama-3.3-70b': { name: 'Llama 3.3 70B', short: 'Llama 70B', icon: '🦙', provider: 'groq', groqModel: 'llama-3.3-70b-versatile', stream: false },
+            'groq/llama-3.1-8b': { name: 'Llama 3.1 8B', short: 'Llama 8B', icon: '⚡', provider: 'groq', groqModel: 'llama-3.1-8b-instant', stream: false },
+            'gemini/gemini-2.5-flash': { name: 'Gemini 2.5 Flash', short: 'Gemini 2.5', icon: '✨', provider: 'gemini', stream: false },
+        };
+
+        // تأكد أن النموذج المحفوظ لا يزال موجوداً، وإلا ارجع للافتراضي
+        let _savedModel = localStorage.getItem('smartedu_model');
+        let currentModel = (_savedModel && AI_MODELS[_savedModel]) ? _savedModel : 'groq/llama-3.3-70b';
+        let reasoningMode = localStorage.getItem('smartedu_reasoning') === 'true';
+
+        let currentLectureText = '';
+        let currentLectureTitle = '';
+        // expose to window so external JS files can access them
+        window.currentLectureText = '';
+        window.currentLectureTitle = '';
+        // ─── Expose API config + model state to external scripts ───
+        window.AI_MODELS = AI_MODELS;
+        window.GROQ_API_KEY = GROQ_API_KEY;
+        window.GROQ_API_URL = GROQ_API_URL;
+        window.OPENROUTER_API_KEY = OPENROUTER_API_KEY;
+        window.OPENROUTER_API_URL = OPENROUTER_API_URL;
+        window.GEMINI_API_KEY = GEMINI_API_KEY;
+        window.GEMINI_API_URL = GEMINI_API_URL;
+        window.currentModel = currentModel; // kept in sync via model switcher
+
+        let conversationHistory = [];
+        let typingInterval;
+        let currentTypingMessage;
+        let isBotResponding = false;
+        let isWaitingForResponse = false;
+        let lastSummaryText = '';
+        let flashcards = [];
+        let currentCardIndex = 0;
+        let bookmarks = JSON.parse(localStorage.getItem('smartedu_bookmarks') || '[]');
+
+        // ─── Reading Progress Bar ───
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            document.getElementById('readingProgress').style.width = progress + '%';
+        });
+
+        // ─── Theme Toggle ───
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            const icon = document.querySelector('#themeToggleBtn i');
+            icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            localStorage.setItem('smartedu_theme', next);
+        });
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('smartedu_theme');
+        if (savedTheme) {
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            if (savedTheme === 'dark') {
+                document.querySelector('#themeToggleBtn i').className = 'fas fa-sun';
+            }
+        }
+
+        // ─── Sidebar Toggle ───
+        const sidebarEl = document.getElementById('sidebar');
+        const sidebarOpenBtn = document.getElementById('sidebarOpenBtn');
+
+        // Close button (inside sidebar)
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            sidebarEl.classList.remove('open');
+            sidebarOpenBtn.style.opacity = '1';
+            sidebarOpenBtn.style.pointerEvents = 'auto';
+        });
+        // Open button (outside sidebar)
+        sidebarOpenBtn.addEventListener('click', () => {
+            sidebarEl.classList.add('open');
+            sidebarOpenBtn.style.opacity = '0';
+            sidebarOpenBtn.style.pointerEvents = 'none';
+        });
+
+        // Close sidebar when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!sidebarEl.contains(e.target) && e.target !== sidebarOpenBtn && !sidebarOpenBtn.contains(e.target)) {
+                if (sidebarEl.classList.contains('open')) {
+                    sidebarEl.classList.remove('open');
+                    sidebarOpenBtn.style.opacity = '1';
+                    sidebarOpenBtn.style.pointerEvents = 'auto';
+                }
+            }
+        });
+
+        // ─── Sidebar Search ───
+        document.getElementById('lectureSearch').addEventListener('input', function () {
+            const query = this.value.trim().toLowerCase();
+            document.querySelectorAll('.lecture-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        });
+
+        // ─── Format Response ───
+        function formatResponse(text) {
+            let formatted = text
+                .replace(/\*\*/g, '')
+                .replace(/\#/g, '')
+                .replace(/\-\ /g, '• ')
+                .replace(/\n+/g, '\n');
+
+            let html = '';
+            let lines = formatted.split('\n');
+            let inList = false;
+
+            for (let line of lines) {
+                line = line.trim();
+                if (!line) continue;
+
+                if (line.startsWith('• ')) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${line.substring(2)}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    if (line.endsWith(':')) {
+                        html += `<span class="section-title">${line}</span>`;
+                    } else {
+                        html += `<p>${line}</p>`;
+                    }
+                }
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        // ─── Fetch Lectures ───
+        async function fetchLectures() {
+            const sidebar = document.getElementById('sidebarLectures');
+            sidebar.innerHTML = '<div class="sidebar-loading"><div class="spinner-dots"><span></span><span></span><span></span></div></div>';
+
+            const selectedSubject = localStorage.getItem('selectedSubject');
+            if (!selectedSubject) {
+                sidebar.innerHTML = '<p class="sidebar-empty">الرجاء تحديد مادة أولاً.</p>';
+                return;
+            }
+
+            try {
+                const safeSubject = selectedSubject.replace(/'/g, "\\'");
+                const records = await pb.collection('Lectures').getFullList({
+                    filter: `Subject = '${safeSubject}'`,
+                    sort: '-created',
+                });
+
+                sidebar.innerHTML = '';
+                if (records.length === 0) {
+                    sidebar.innerHTML = '<p class="sidebar-empty">لا توجد محاضرات متاحة.</p>';
+                    return;
+                }
+
+                records.forEach((lecture, index) => {
+                    const item = document.createElement('button');
+                    item.className = 'lecture-item';
+                    item.style.animationDelay = `${index * 0.1}s`;
+                    item.innerHTML = `
+                    <div class="lecture-icon"><i class="fas fa-file-pdf"></i></div>
+                    <div class="lecture-info">
+                        <span class="lecture-title">${lecture.title}</span>
+                        <span class="lecture-desc">${lecture.description || 'محاضرة'}</span>
+                    </div>
+                `;
+                    item.onclick = () => {
+                        document.querySelectorAll('.lecture-item').forEach(i => i.classList.remove('active'));
+                        item.classList.add('active');
+                        viewPdf(lecture);
+                        // Close sidebar on mobile
+                        if (window.innerWidth < 768) {
+                            document.getElementById('sidebar').classList.remove('open');
+                        }
+                    };
+                    sidebar.appendChild(item);
+                });
+            } catch (error) {
+                console.error('خطأ في جلب المحاضرات:', error);
+                sidebar.innerHTML = '<p class="sidebar-empty">حدث خطأ في تحميل المحاضرات.</p>';
+            }
+        }
+
+        // ─── Extract Text from PDF ───
+        async function extractTextFromPDF(pdfUrl) {
+            const progressBar = document.getElementById('pdf-progress');
+            const progressBarInner = document.getElementById('pdf-progress-bar');
+
+            progressBar.style.display = 'block';
+            progressBarInner.style.width = '0%';
+            progressBarInner.textContent = '0%';
+
+            try {
+                const loadingTask = pdfjsLib.getDocument(pdfUrl);
+                const pdf = await loadingTask.promise;
+
+                let fullText = "";
+                const totalPages = pdf.numPages;
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    fullText += textContent.items.map(item => item.str).join(' ') + '\n';
+
+                    const progress = Math.round((i / totalPages) * 100);
+                    progressBarInner.style.width = `${progress}%`;
+                    progressBarInner.textContent = `${progress}%`;
+
+                    if (i % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+                }
+
+                progressBar.style.display = 'none';
+                return fullText;
+            } catch (error) {
+                console.error("خطأ في استخراج النص:", error);
+                progressBar.style.display = 'none';
+                return null;
+            }
+        }
+
+        // ─── View PDF ───
+        async function viewPdf(lecture) {
+            const content = document.getElementById('content');
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            if (welcomeScreen) welcomeScreen.style.display = 'none';
+
+            const pdfUrl = pb.files.getUrl(lecture, lecture.pdf_lec);
+            currentLectureTitle = lecture.title;
+            window.currentLectureTitle = lecture.title;
+
+            content.innerHTML = `
+            <div class="loading-lecture">
+                <div class="spinner-dots"><span></span><span></span><span></span></div>
+                <p>جاري تحميل: ${lecture.title}</p>
+            </div>
+            <div id="pdf-progress" class="pdf-progress">
+                <div id="pdf-progress-bar" class="pdf-progress-bar">0%</div>
+            </div>
+        `;
+
+            try {
+                const pdfText = await extractTextFromPDF(pdfUrl);
+
+                content.innerHTML = `
+                <iframe src="${pdfUrl}" id="pdf-frame"></iframe>
+            `;
+
+                currentLectureText = `عنوان المحاضرة: ${lecture.title}\n\n`;
+                currentLectureText += `وصف المحاضرة: ${lecture.description || 'لا يوجد وصف'}\n\n`;
+
+                if (pdfText) {
+                    currentLectureText += `محتوى المحاضرة: ${pdfText.substring(0, 20000)}...`;
+                    addBotMessage(`تم تحميل المحاضرة: <strong>${lecture.title}</strong> ✅\nيمكنك الآن طرح أسئلتك أو استخدام الأدوات الذكية أعلى الشات.`);
+                } else {
+                    currentLectureText += "تعذر استخراج النص من ملف PDF.";
+                    addBotMessage(`تم تحميل المحاضرة ولكن تعذر قراءة محتواها النصي.\nيمكنك طرح أسئلة عامة فقط.`);
+                }
+
+                // ✅ expose to window so ai_creative_tools.js can access
+                window.currentLectureText = currentLectureText;
+                window.currentLectureTitle = currentLectureTitle;
+            } catch (error) {
+                console.error("خطأ:", error);
+                content.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>حدث خطأ أثناء تحميل المحاضرة</p>
+                    <p class="error-detail">${error.message}</p>
+                </div>
+            `;
+            }
+        }
+
+        // ─── Add Bot Message Helper ───
+        function addBotMessage(text) {
+            const chatMessages = document.getElementById('chatMessages');
+            const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            const formattedText = formatResponse(text);
+            const msgId = 'msg-' + Date.now();
+
+            const div = document.createElement('div');
+            div.className = 'message ai-message animate-in';
+            div.innerHTML = `
+            <div class="message-avatar"><i class="fas fa-robot"></i></div>
+            <div class="message-content">
+                <div class="message-bubble">${formattedText}</div>
+                <div class="message-actions">
+                    <span class="message-time">${time}</span>
+                    <div class="message-btns">
+                        <button class="msg-action-btn copy-msg-btn" title="نسخ"><i class="fas fa-copy"></i></button>
+                        <button class="msg-action-btn tts-btn" title="قراءة بصوت"><i class="fas fa-volume-up"></i></button>
+                        <button class="msg-action-btn bookmark-btn" data-id="${msgId}" title="حفظ"><i class="fas fa-bookmark"></i></button>
+                        <button class="msg-action-btn rate-up" title="إجابة مفيدة"><i class="fas fa-thumbs-up"></i></button>
+                        <button class="msg-action-btn rate-down" title="إجابة غير مفيدة"><i class="fas fa-thumbs-down"></i></button>
+                    </div>
+                </div>
+            </div>
+        `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            attachMessageActions(div, msgId, time);
+        }
+
+        // ─── Reusable Message Action Binder ───
+        function attachMessageActions(container, msgId, time) {
+            const bubble = container.querySelector('.message-bubble');
+            container.querySelector('.rate-up').addEventListener('click', function () {
+                this.classList.toggle('active');
+                container.querySelector('.rate-down').classList.remove('active');
+            });
+            container.querySelector('.rate-down').addEventListener('click', function () {
+                this.classList.toggle('active');
+                container.querySelector('.rate-up').classList.remove('active');
+            });
+            container.querySelector('.bookmark-btn').addEventListener('click', function () {
+                this.classList.toggle('active');
+                const bmText = bubble.innerText;
+                if (this.classList.contains('active')) {
+                    bookmarks.push({ id: msgId, text: bmText.substring(0, 200), time: time });
+                    localStorage.setItem('smartedu_bookmarks', JSON.stringify(bookmarks));
+                    showToast('تم حفظ العلامة المرجعية ✅');
+                } else {
+                    bookmarks = bookmarks.filter(b => b.id !== msgId);
+                    localStorage.setItem('smartedu_bookmarks', JSON.stringify(bookmarks));
+                }
+            });
+            container.querySelector('.copy-msg-btn').addEventListener('click', function () {
+                navigator.clipboard.writeText(bubble.innerText).then(() => {
+                    this.innerHTML = '<i class="fas fa-check"></i>';
+                    this.classList.add('active');
+                    showToast('تم النسخ ✅');
+                    setTimeout(() => { this.innerHTML = '<i class="fas fa-copy"></i>'; this.classList.remove('active'); }, 2000);
+                });
+            });
+            container.querySelector('.tts-btn').addEventListener('click', function () {
+                speakText(bubble.innerText, this);
+            });
+        }
+
+        // ─── Toast Notification ───
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            // Pick icon based on message content
+            let icon = 'fa-check-circle';
+            let iconColor = '#10b981';
+            if (msg.includes('خطأ') || msg.includes('تعذر')) { icon = 'fa-exclamation-circle'; iconColor = '#ef4444'; }
+            else if (msg.includes('جاري') || msg.includes('تحميل')) { icon = 'fa-spinner fa-spin'; iconColor = '#6366f1'; }
+            else if (msg.includes('تم التبديل')) { icon = 'fa-exchange-alt'; iconColor = '#6366f1'; }
+            toast.innerHTML = `
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <i class="fas ${icon}" style="font-size:18px;color:${iconColor};flex-shrink:0;"></i>
+                    <span>${msg}</span>
+                </div>
+                <div class="toast-progress"></div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
+        }
+
+        // ─── Query AI (Chat) ─── supports Groq + OpenRouter + Gemini
+        async function queryAI(prompt) {
+            // ─── Fallback chain: try current model, then fallback to others ───
+            const fallbackChain = [
+                currentModel,
+                ...(currentModel !== 'groq/llama-3.3-70b' ? ['groq/llama-3.3-70b'] : []),
+                ...(currentModel !== 'groq/llama-3.1-8b' ? ['groq/llama-3.1-8b'] : []),
+                ...(currentModel !== 'gemini/gemini-2.5-flash' ? ['gemini/gemini-2.5-flash'] : []),
+            ];
+
+            for (let attempt = 0; attempt < fallbackChain.length; attempt++) {
+                const modelKey = fallbackChain[attempt];
+                const modelInfo = AI_MODELS[modelKey];
+                if (!modelInfo) continue;
+
+                try {
+                    const systemPrompt = `أنت مساعد ذكي متخصص في شرح المحاضرات الجامعية.
+المحاضرة الحالية عن: ${localStorage.getItem('selectedSubject')}
+
+معلومات المحاضرة:
+${currentLectureText}
+
+التعليمات:
+1. أجب بلغة عربية فصحى واضحة
+2. نظم الإجابة في نقاط واضحة
+3. استخدم العناوين الرئيسية والفرعية
+4. تجنب استخدام العلامات المميزة مثل ** أو #
+5. قدم أمثلة توضيحية عند الحاجة
+6. أجب باختصار ودقة`;
+
+                    const messages = [{ role: 'system', content: systemPrompt }];
+                    conversationHistory.forEach(msg => {
+                        messages.push({
+                            role: msg.role === 'model' ? 'assistant' : msg.role,
+                            content: msg.content || msg.parts?.[0]?.text || ''
+                        });
+                    });
+                    messages.push({ role: 'user', content: prompt });
+
+                    const isGroq = modelInfo.provider === 'groq';
+                    const isGemini = modelInfo.provider === 'gemini';
+                    const useStream = modelInfo.stream === true;
+
+                    // 30-second timeout
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+                    let reply = '';
+
+                    // ─── Gemini REST API (different format) ───
+                    if (isGemini) {
+                        // Convert messages to Gemini format
+                        // Gemini doesn't support 'system' role directly — prepend to first user message
+                        const geminiContents = [];
+                        let systemText = '';
+                        messages.forEach(m => {
+                            if (m.role === 'system') {
+                                systemText = m.content;
+                            } else if (m.role === 'user') {
+                                const text = geminiContents.length === 0 && systemText
+                                    ? systemText + '\n\n' + m.content
+                                    : m.content;
+                                geminiContents.push({ role: 'user', parts: [{ text }] });
+                                systemText = '';
+                            } else if (m.role === 'assistant') {
+                                geminiContents.push({ role: 'model', parts: [{ text: m.content }] });
+                            }
+                        });
+
+                        const geminiResponse = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+                            signal: controller.signal,
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: geminiContents,
+                                generationConfig: {
+                                    temperature: 0.6,
+                                    maxOutputTokens: 4096,
+                                    topP: 1
+                                }
+                            })
+                        });
+                        clearTimeout(timeoutId);
+
+                        if (!geminiResponse.ok) {
+                            const errData = await geminiResponse.json().catch(() => ({}));
+                            throw new Error(errData.error?.message || `Gemini HTTP ${geminiResponse.status}`);
+                        }
+
+                        const geminiData = await geminiResponse.json();
+                        reply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        if (!reply) throw new Error('بنية استجابة Gemini غير صالحة');
+
+                    } else {
+                        // ─── Groq / OpenRouter (OpenAI-compatible) ───
+                        const response = await fetch(isGroq ? GROQ_API_URL : OPENROUTER_API_URL, {
+                            signal: controller.signal,
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${isGroq ? GROQ_API_KEY : OPENROUTER_API_KEY}`,
+                                ...(isGroq ? {} : { 'HTTP-Referer': window.location.origin, 'X-Title': 'SmartEdu Assistant' })
+                            },
+                            body: JSON.stringify({
+                                model: isGroq ? modelInfo.groqModel : modelKey,
+                                messages,
+                                max_tokens: 4096,
+                                temperature: 0.6,
+                                top_p: 1,
+                                stream: useStream,
+                                stop: null
+                            })
+                        });
+                        clearTimeout(timeoutId);
+
+                        if (!response.ok) {
+                            const errData = await response.json().catch(() => ({}));
+                            throw new Error(errData.error?.message || `HTTP ${response.status}`);
+                        }
+
+                        if (useStream) {
+                            const reader = response.body.getReader();
+                            const decoder = new TextDecoder('utf-8');
+                            let buffer = '';
+                            while (true) {
+                                const { done, value } = await reader.read();
+                                if (done) break;
+                                buffer += decoder.decode(value, { stream: true });
+                                const lines = buffer.split('\n');
+                                buffer = lines.pop();
+                                for (const line of lines) {
+                                    const trimmed = line.trim();
+                                    if (!trimmed || trimmed === 'data: [DONE]') continue;
+                                    if (trimmed.startsWith('data: ')) {
+                                        try {
+                                            const json = JSON.parse(trimmed.slice(6));
+                                            reply += json.choices?.[0]?.delta?.content || '';
+                                        } catch (_) { }
+                                    }
+                                }
+                            }
+                        } else {
+                            const data = await response.json();
+                            if (!data.choices?.[0]?.message?.content) throw new Error('بنية استجابة غير صالحة من API');
+                            reply = data.choices[0].message.content;
+                        }
+                    }
+
+                    reply = formatResponse(reply);
+                    conversationHistory.push({ role: 'user', content: prompt });
+                    conversationHistory.push({ role: 'assistant', content: reply });
+
+                    // If we used a fallback, notify the user
+                    if (attempt > 0) showToast(`⚠️ تم التحويل إلى ${modelInfo.icon} ${modelInfo.name} تلقائياً`);
+
+                    return reply;
+                } catch (error) {
+                    console.warn(`[queryAI] فشل النموذج ${modelKey} (محاولة ${attempt + 1}):`, error.message);
+                    if (attempt === fallbackChain.length - 1) {
+                        // All models failed
+                        return `<p>⚠️ تعذّر الاتصال بجميع نماذج الذكاء الاصطناعي.</p><p>تأكد من اتصالك بالإنترنت وحاول مرة أخرى.</p><p class="error-detail">الخطأ: ${error.message}</p>`;
+                    }
+                    // Short delay before trying next model
+                    await new Promise(r => setTimeout(r, 800));
+                }
+            }
+        }
+
+        // ─── Typing Effect ───
+        function typeMessage(element, message, speed = 15) {
+            let i = 0;
+            clearInterval(typingInterval);
+            element.innerHTML = '<span class="typing-cursor"></span>';
+
+            typingInterval = setInterval(() => {
+                if (i < message.length) {
+                    element.innerHTML = message.substring(0, i + 1) + '<span class="typing-cursor"></span>';
+                    i++;
+                    if (i % 50 === 0) element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    clearInterval(typingInterval);
+                    element.innerHTML = message;
+                    isBotResponding = false;
+                    isWaitingForResponse = false;
+                    updateUIState();
+                    element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }, speed);
+        }
+
+        // ─── Stream With Reasoning (Live Thinking Display) ─── supports Groq + OpenRouter
+        async function streamWithReasoning(prompt, responseDiv, reasoningEl, contentEl, tokenCountEl) {
+            const systemPrompt = `أنت مساعد ذكي متخصص في شرح المحاضرات الجامعية.
+المحاضرة الحالية عن: ${localStorage.getItem('selectedSubject')}
+
+معلومات المحاضرة:
+${currentLectureText}
+
+التعليمات:
+1. أجب بلغة عربية فصحى واضحة
+2. نظم الإجابة في نقاط واضحة
+3. استخدم العناوين الرئيسية والفرعية
+4. تجنب استخدام العلامات المميزة مثل ** أو #
+5. قدم أمثلة توضيحية عند الحاجة
+6. أجب باختصار ودقة`;
+
+            const messages = [{ role: 'system', content: systemPrompt }];
+            conversationHistory.forEach(msg => {
+                messages.push({
+                    role: msg.role === 'model' ? 'assistant' : msg.role,
+                    content: msg.content || msg.parts?.[0]?.text || ''
+                });
+            });
+            messages.push({ role: 'user', content: prompt });
+
+            const modelInfo = AI_MODELS[currentModel];
+            const isGroq = modelInfo?.provider === 'groq';
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+            const response = await fetch(isGroq ? GROQ_API_URL : OPENROUTER_API_URL, {
+                signal: controller.signal,
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${isGroq ? GROQ_API_KEY : OPENROUTER_API_KEY}`,
+                    ...(isGroq ? {} : { 'HTTP-Referer': window.location.origin, 'X-Title': 'SmartEdu Assistant' })
+                },
+                body: JSON.stringify({
+                    model: isGroq ? modelInfo.groqModel : currentModel,
+                    messages: messages,
+                    max_tokens: 4096,
+                    temperature: 0.6,
+                    top_p: 1,
+                    stream: true,
+                    stop: null
+                })
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                const errData = await response.json().catch(() => ({}));
+                throw new Error(errData.error?.message || `HTTP error! status: ${response.status}`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let reasoningText = '';
+            let contentText = '';
+            let reasoningTokens = 0;
+            let isInReasoning = true;
+            let startTime = Date.now();
+
+            // Update thinking time
+            const thinkingTimer = setInterval(() => {
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                const headerText = reasoningEl.closest('.reasoning-section')?.querySelector('.reasoning-timer');
+                if (headerText) headerText.textContent = `${elapsed}ث`;
+            }, 100);
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed === 'data: [DONE]') continue;
+                    if (trimmed.startsWith('data: ')) {
+                        try {
+                            const json = JSON.parse(trimmed.slice(6));
+                            const delta = json.choices?.[0]?.delta;
+
+                            // Capture reasoning content
+                            if (delta?.reasoning) {
+                                reasoningText += delta.reasoning;
+                                reasoningEl.textContent = reasoningText;
+                                reasoningEl.scrollTop = reasoningEl.scrollHeight;
+                                const chatMessages = document.getElementById('chatMessages');
+                                chatMessages.scrollTop = chatMessages.scrollHeight;
+                            }
+
+                            // Capture main content
+                            if (delta?.content) {
+                                if (isInReasoning && reasoningText.length > 0) {
+                                    // Transition from reasoning to content
+                                    isInReasoning = false;
+                                    const section = reasoningEl.closest('.reasoning-section');
+                                    if (section) {
+                                        section.classList.add('done');
+                                        section.querySelector('.reasoning-status-text').textContent = 'اكتمل التفكير';
+                                        section.querySelector('.reasoning-status-icon').innerHTML = '<i class="fas fa-check-circle"></i>';
+                                    }
+                                }
+                                contentText += delta.content;
+                                contentEl.innerHTML = formatResponse(contentText) + '<span class="typing-cursor"></span>';
+                                contentEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            }
+
+                            // Capture usage/reasoning tokens
+                            if (json.usage) {
+                                if (json.usage.reasoningTokens) reasoningTokens = json.usage.reasoningTokens;
+                                if (tokenCountEl) tokenCountEl.textContent = `${reasoningTokens} توكن تفكير`;
+                            }
+                        } catch (_) { }
+                    }
+                }
+            }
+
+            clearInterval(thinkingTimer);
+
+            // Finalize
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            const section = reasoningEl.closest('.reasoning-section');
+            if (section) {
+                section.classList.add('done');
+                section.querySelector('.reasoning-status-text').textContent = 'اكتمل التفكير';
+                section.querySelector('.reasoning-status-icon').innerHTML = '<i class="fas fa-check-circle"></i>';
+                section.querySelector('.reasoning-timer').textContent = `${elapsed}ث`;
+                if (reasoningTokens > 0 && tokenCountEl) {
+                    tokenCountEl.textContent = `${reasoningTokens} توكن تفكير`;
+                }
+                // Auto-collapse after completion
+                setTimeout(() => {
+                    section.classList.add('collapsed');
+                }, 800);
+            }
+
+            // Remove cursor from content
+            contentEl.innerHTML = formatResponse(contentText);
+
+            // Store in conversation history
+            conversationHistory.push({ role: 'user', content: prompt });
+            conversationHistory.push({ role: 'assistant', content: contentText });
+
+            return { reasoning: reasoningText, content: contentText };
+        }
+
+        // ─── Send Message ───
+        async function sendMessage(customMessage) {
+            const input = document.getElementById('chatInput');
+            const message = customMessage || input.value.trim();
+
+            if (message === '' || isWaitingForResponse) return;
+
+            const chatMessages = document.getElementById('chatMessages');
+            const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+            // User message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'message user-message animate-in';
+            userDiv.innerHTML = `
+            <div class="message-content">
+                <div class="message-bubble">${message}</div>
+                <span class="message-time">${time}</span>
+            </div>
+            <div class="message-avatar user-av"><i class="fas fa-user"></i></div>
+        `;
+            chatMessages.appendChild(userDiv);
+
+            if (!customMessage) input.value = '';
+            isWaitingForResponse = true;
+            isBotResponding = true;
+            updateUIState();
+
+            const modelInfo = AI_MODELS[currentModel];
+            const useReasoningStream = modelInfo?.supportsReasoning && reasoningMode && modelInfo?.stream;
+
+            if (useReasoningStream) {
+                // ─── Reasoning Mode: Live Streaming Display ───
+                const msgId = 'msg-' + Date.now();
+                const responseDiv = document.createElement('div');
+                responseDiv.className = 'message ai-message animate-in';
+                responseDiv.innerHTML = `
+                <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <div class="reasoning-section">
+                            <div class="reasoning-header" onclick="this.closest('.reasoning-section').classList.toggle('collapsed')">
+                                <div class="reasoning-header-right">
+                                    <span class="reasoning-status-icon"><div class="reasoning-spinner"></div></span>
+                                    <span class="reasoning-status-text">يفكر...</span>
+                                    <span class="reasoning-timer">0.0ث</span>
+                                </div>
+                                <div class="reasoning-header-left">
+                                    <span class="reasoning-token-count"></span>
+                                    <i class="fas fa-chevron-down reasoning-chevron"></i>
+                                </div>
+                            </div>
+                            <div class="reasoning-body">
+                                <div class="reasoning-content"></div>
+                            </div>
+                        </div>
+                        <div class="reasoning-response-content"></div>
+                    </div>
+                    <div class="message-actions">
+                        <span class="message-time">${time}</span>
+                        <div class="message-btns">
+                            <button class="msg-action-btn copy-msg-btn" title="نسخ"><i class="fas fa-copy"></i></button>
+                            <button class="msg-action-btn tts-btn" title="قراءة بصوت"><i class="fas fa-volume-up"></i></button>
+                            <button class="msg-action-btn bookmark-btn" data-id="${msgId}" title="حفظ"><i class="fas fa-bookmark"></i></button>
+                            <button class="msg-action-btn rate-up" title="مفيدة"><i class="fas fa-thumbs-up"></i></button>
+                            <button class="msg-action-btn rate-down" title="غير مفيدة"><i class="fas fa-thumbs-down"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+                chatMessages.appendChild(responseDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                const reasoningEl = responseDiv.querySelector('.reasoning-content');
+                const contentEl = responseDiv.querySelector('.reasoning-response-content');
+                const tokenCountEl = responseDiv.querySelector('.reasoning-token-count');
+                const bubble = responseDiv.querySelector('.message-bubble');
+
+                try {
+                    await streamWithReasoning(message, responseDiv, reasoningEl, contentEl, tokenCountEl);
+
+                    isBotResponding = false;
+                    isWaitingForResponse = false;
+                    updateUIState();
+                } catch (error) {
+                    console.error('خطأ:', error);
+                    contentEl.innerHTML = `<p>عذراً، حدث خطأ: ${error.message}</p>`;
+                    isBotResponding = false;
+                    isWaitingForResponse = false;
+                    updateUIState();
+                }
+
+                // Attach action events
+                attachMessageActions(responseDiv, msgId, time);
+
+            } else {
+                // ─── Normal Mode (existing behavior) ───
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'message ai-message typing-message animate-in';
+                typingDiv.innerHTML = `
+                <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <div class="typing-indicator">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+                chatMessages.appendChild(typingDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                try {
+                    const response = await queryAI(message);
+                    typingDiv.remove();
+
+                    const msgId = 'msg-' + Date.now();
+                    const responseDiv = document.createElement('div');
+                    responseDiv.className = 'message ai-message animate-in';
+                    responseDiv.innerHTML = `
+                    <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                    <div class="message-content">
+                        <div class="message-bubble"></div>
+                        <div class="message-actions">
+                            <span class="message-time">${new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <div class="message-btns">
+                                <button class="msg-action-btn copy-msg-btn" title="نسخ"><i class="fas fa-copy"></i></button>
+                                <button class="msg-action-btn tts-btn" title="قراءة بصوت"><i class="fas fa-volume-up"></i></button>
+                                <button class="msg-action-btn bookmark-btn" data-id="${msgId}" title="حفظ"><i class="fas fa-bookmark"></i></button>
+                                <button class="msg-action-btn rate-up" title="مفيدة"><i class="fas fa-thumbs-up"></i></button>
+                                <button class="msg-action-btn rate-down" title="غير مفيدة"><i class="fas fa-thumbs-down"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                    chatMessages.appendChild(responseDiv);
+
+                    const bubble = responseDiv.querySelector('.message-bubble');
+                    currentTypingMessage = bubble;
+                    typeMessage(bubble, response, 10);
+
+                    attachMessageActions(responseDiv, msgId, new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }));
+                } catch (error) {
+                    console.error('خطأ:', error);
+                    typingDiv.remove();
+                    addBotMessage('حدث خطأ غير متوقع. الرجاء المحاولة مرة أخرى.');
+                    isBotResponding = false;
+                    isWaitingForResponse = false;
+                    updateUIState();
+                }
+            }
+        }
+
+        // ─── UI State ───
+        function updateUIState() {
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const stopBtn = document.getElementById('stopBtn');
+
+            if (isWaitingForResponse) {
+                input.disabled = true;
+                sendBtn.style.display = 'none';
+                stopBtn.style.display = 'flex';
+            } else {
+                input.disabled = false;
+                sendBtn.style.display = 'flex';
+                stopBtn.style.display = 'none';
+            }
+        }
+
+        // ─── Stop Response ───
+        function stopResponse() {
+            clearInterval(typingInterval);
+            if (currentTypingMessage) {
+                currentTypingMessage.innerHTML = currentTypingMessage.textContent;
+            }
+            isBotResponding = false;
+            isWaitingForResponse = false;
+            updateUIState();
+        }
+
+        // ─── Voice Input (Web Speech API) ───
+        function initVoiceInput() {
+            const voiceBtn = document.getElementById('voiceBtn');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                voiceBtn.style.display = 'none';
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ar-SA';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            let isListening = false;
+
+            voiceBtn.addEventListener('click', () => {
+                if (isListening) {
+                    recognition.stop();
+                    return;
+                }
+                recognition.start();
+                isListening = true;
+                voiceBtn.classList.add('listening');
+            });
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('chatInput').value = transcript;
+                isListening = false;
+                voiceBtn.classList.remove('listening');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                voiceBtn.classList.remove('listening');
+            };
+
+            recognition.onerror = () => {
+                isListening = false;
+                voiceBtn.classList.remove('listening');
+                showToast('تعذر التعرف على الصوت. حاول مرة أخرى.');
+            };
+        }
+
+        // ─── Summarize Lecture ─── uses active model (Groq or OpenRouter)
+        async function summarizeLecture() {
+            if (!currentLectureText || currentLectureText.length < 50) {
+                showToast('الرجاء تحميل محاضرة أولاً');
+                return;
+            }
+
+            const modal = document.getElementById('summaryModal');
+            const content = document.getElementById('summaryContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري تلخيص المحاضرة...</p></div>';
+
+            try {
+                const summaryText = await callAITool(
+                    `لخص لي المحاضرة التالية بشكل مرتب ومنظم مع النقاط الأساسية والمفاهيم المهمة:\n\n${currentLectureText}\n\nتجنب استخدام ** و #. استخدم أرقام ونقاط واضحة.`,
+                    3000, 0.5
+                );
+
+                if (summaryText && summaryText.trim().length > 10) {
+                    lastSummaryText = summaryText;
+                    content.innerHTML = `<div class="summary-result">${formatResponse(lastSummaryText)}</div>`;
+                    launchConfetti();
+                } else {
+                    content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء التلخيص. جرّب نموذجاً آخر أو أعد المحاولة.</p>';
+                }
+            } catch (error) {
+                console.error('[summarizeLecture]', error);
+                content.innerHTML = `<p style="text-align:center;color:#ef4444">⚠️ خطأ: ${error.message}</p>`;
+            }
+        }
+
+        // ─── Generate Flashcards ─── uses active model (Groq or OpenRouter)
+        async function generateFlashcards() {
+            if (!currentLectureText || currentLectureText.length < 50) {
+                showToast('الرجاء تحميل محاضرة أولاً');
+                return;
+            }
+
+            const modal = document.getElementById('flashcardsModal');
+            const content = document.getElementById('flashcardsContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء البطاقات...</p></div>';
+
+            try {
+                const result = await callAITool(
+                    `أنشئ 8 بطاقات تعليمية (flashcards) من المحاضرة التالية. كل بطاقة تحتوي على سؤال وجواب.\n\nالمحاضرة:\n${currentLectureText}\n\nالرد يجب أن يكون بالصيغة التالية فقط (JSON array):\n[{"q": "السؤال", "a": "الجواب"}, ...]\n\nلا تضع أي نص إضافي خارج JSON.`,
+                    2000, 0.7
+                );
+
+                if (result) {
+                    const jsonMatch = result.match(/\[[\s\S]*\]/);
+                    if (jsonMatch) {
+                        try {
+                            flashcards = JSON.parse(jsonMatch[0]);
+                            currentCardIndex = 0;
+                            renderFlashcard();
+                        } catch (parseErr) {
+                            content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر تحليل البطاقات. حاول مرة أخرى.</p>';
+                        }
+                    } else {
+                        content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء البطاقات. جرّب نموذجاً آخر أو أعد المحاولة.</p>';
+                    }
+                } else {
+                    content.innerHTML = '<p style="text-align:center;color:#ef4444">⚠️ لم يرد النموذج. حاول مرة أخرى.</p>';
+                }
+            } catch (error) {
+                console.error('[generateFlashcards]', error);
+                content.innerHTML = `<p style="text-align:center;color:#ef4444">⚠️ خطأ: ${error.message}</p>`;
+            }
+        }
+
+        function renderFlashcard() {
+            const content = document.getElementById('flashcardsContent');
+            const counter = document.getElementById('cardCounter');
+
+            if (flashcards.length === 0) return;
+
+            const card = flashcards[currentCardIndex];
+            counter.textContent = `${currentCardIndex + 1}/${flashcards.length}`;
+
+            content.innerHTML = `
+            <div class="flashcard" id="activeFlashcard" onclick="this.classList.toggle('flipped')">
+                <div class="flashcard-inner">
+                    <div class="flashcard-front">
+                        <div class="flashcard-label">السؤال</div>
+                        <p>${card.q}</p>
+                        <span class="flashcard-hint">اضغط لرؤية الإجابة</span>
+                    </div>
+                    <div class="flashcard-back">
+                        <div class="flashcard-label">الإجابة</div>
+                        <p>${card.a}</p>
+                        <span class="flashcard-hint">اضغط للعودة للسؤال</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        }
+
+        // ─── Confetti Animation ───
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.style.display = 'block';
+
+            const particles = [];
+            const colors = ['#6366f1', '#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899'];
+
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 2,
+                    d: Math.random() * 100,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngle: 0,
+                    tiltAngleIncrement: Math.random() * 0.07 + 0.05
+                });
+            }
+
+            let animFrame;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let allDone = true;
+
+                particles.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+
+                    p.y += 3;
+                    p.x += Math.sin(p.d) * 2;
+                    p.tiltAngle += p.tiltAngleIncrement;
+                    p.d += 0.01;
+
+                    if (p.y < canvas.height + 20) allDone = false;
+                });
+
+                if (allDone) {
+                    cancelAnimationFrame(animFrame);
+                    canvas.style.display = 'none';
+                    return;
+                }
+                animFrame = requestAnimationFrame(draw);
+            }
+            draw();
+
+            setTimeout(() => {
+                cancelAnimationFrame(animFrame);
+                canvas.style.display = 'none';
+            }, 5000);
+        }
+
+        // ─── Bookmarks ───
+        function showBookmarks() {
+            const modal = document.getElementById('bookmarksModal');
+            const content = document.getElementById('bookmarksContent');
+            modal.classList.add('active');
+
+            if (bookmarks.length === 0) {
+                content.innerHTML = '<p class="empty-bookmarks">لا توجد علامات مرجعية بعد.</p>';
+                return;
+            }
+
+            content.innerHTML = bookmarks.map((b, i) => `
+            <div class="bookmark-item">
+                <div class="bookmark-text">${b.text}...</div>
+                <div class="bookmark-meta">
+                    <span>${b.time}</span>
+                    <button class="bookmark-delete" data-index="${i}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+
+            content.querySelectorAll('.bookmark-delete').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const idx = parseInt(this.dataset.index);
+                    bookmarks.splice(idx, 1);
+                    localStorage.setItem('smartedu_bookmarks', JSON.stringify(bookmarks));
+                    showBookmarks();
+                    showToast('تم حذف العلامة المرجعية');
+                });
+            });
+        }
+
+        // ─── Clear Chat ───
+        function clearChat() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = `
+            <div class="message ai-message animate-in">
+                <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <p>تم مسح المحادثة! 🗑️</p>
+                        <p>يمكنك البدء من جديد بطرح أسئلتك.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+            conversationHistory = [];
+            showToast('تم مسح المحادثة');
+        }
+
+        // ─── Chat Panel Resize ───
+        (function initChatResize() {
+            const handle = document.getElementById('chatResizeHandle');
+            const panel = document.getElementById('chatPanel');
+            let isResizing = false;
+            let startX, startWidth;
+
+            // Restore saved width
+            const savedWidth = localStorage.getItem('smartedu_chat_width');
+            if (savedWidth) panel.style.width = savedWidth + 'px';
+
+            handle.addEventListener('mousedown', function (e) {
+                isResizing = true;
+                startX = e.clientX;
+                startWidth = panel.offsetWidth;
+                handle.classList.add('active');
+                document.body.classList.add('resizing-chat');
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function (e) {
+                if (!isResizing) return;
+                const diff = e.clientX - startX;
+                const newWidth = Math.min(Math.max(startWidth + diff, 300), window.innerWidth * 0.7);
+                panel.style.width = newWidth + 'px';
+            });
+
+            document.addEventListener('mouseup', function () {
+                if (!isResizing) return;
+                isResizing = false;
+                handle.classList.remove('active');
+                document.body.classList.remove('resizing-chat');
+                localStorage.setItem('smartedu_chat_width', panel.offsetWidth);
+            });
+        })();
+
+        // ─── Quiz Mode ───
+        let quizQuestions = [];
+        let quizCurrentIndex = 0;
+        let quizScore = 0;
+
+        async function generateQuiz() {
+            if (!currentLectureText || currentLectureText.length < 50) {
+                showToast('الرجاء تحميل محاضرة أولاً');
+                return;
+            }
+            const modal = document.getElementById('quizModal');
+            const content = document.getElementById('quizContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء الاختبار...</p></div>';
+            document.getElementById('quizScore').textContent = '';
+            document.getElementById('restartQuiz').style.display = 'none';
+
+            try {
+                const modelInfo = AI_MODELS[currentModel];
+                const isGroq = modelInfo?.provider === 'groq';
+                const response = await fetch(isGroq ? GROQ_API_URL : OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${isGroq ? GROQ_API_KEY : OPENROUTER_API_KEY}`,
+                        ...(isGroq ? {} : { 'HTTP-Referer': window.location.origin, 'X-Title': 'SmartEdu Quiz' })
+                    },
+                    body: JSON.stringify({
+                        model: isGroq ? modelInfo.groqModel : currentModel,
+                        messages: [{ role: 'user', content: `أنشئ 5 أسئلة اختيار من متعدد من المحاضرة التالية. لكل سؤال 4 خيارات مع تحديد الإجابة الصحيحة.\n\nالمحاضرة:\n${currentLectureText}\n\nالرد يجب أن يكون JSON فقط بالصيغة:\n[{"q":"السؤال","options":["أ","ب","ج","د"],"correct":0}]\n\ncorrect هو index الإجابة الصحيحة (0-3). لا تضع أي نص خارج JSON.` }],
+                        max_tokens: 2000, temperature: 0.7
+                    })
+                });
+                const data = await response.json();
+                if (data.choices && data.choices[0]?.message?.content) {
+                    let jsonText = data.choices[0].message.content;
+                    const jsonMatch = jsonText.match(/\[[\s\S]*\]/);
+                    if (jsonMatch) {
+                        quizQuestions = JSON.parse(jsonMatch[0]);
+                        quizCurrentIndex = 0;
+                        quizScore = 0;
+                        renderQuizQuestion();
+                    } else {
+                        content.innerHTML = '<p>تعذر إنشاء الاختبار. حاول مرة أخرى.</p>';
+                    }
+                }
+            } catch (error) {
+                content.innerHTML = `<p>خطأ: ${error.message}</p>`;
+            }
+        }
+
+        function renderQuizQuestion() {
+            const content = document.getElementById('quizContent');
+            if (quizCurrentIndex >= quizQuestions.length) { showQuizScore(); return; }
+            const q = quizQuestions[quizCurrentIndex];
+            content.innerHTML = `
+                <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${((quizCurrentIndex) / quizQuestions.length) * 100}%"></div></div>
+                <div class="quiz-progress-text">سؤال ${quizCurrentIndex + 1} من ${quizQuestions.length}</div>
+                <div class="quiz-question">${q.q}</div>
+                <div class="quiz-options">
+                    ${q.options.map((opt, i) => `<button class="quiz-option" data-index="${i}" type="button">${opt}</button>`).join('')}
+                </div>`;
+            content.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const selected = parseInt(this.dataset.index);
+                    content.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
+                    if (selected === q.correct) {
+                        this.classList.add('correct');
+                        quizScore++;
+                    } else {
+                        this.classList.add('wrong');
+                        content.querySelectorAll('.quiz-option')[q.correct].classList.add('correct');
+                    }
+                    setTimeout(() => { quizCurrentIndex++; renderQuizQuestion(); }, 1200);
+                });
+            });
+        }
+
+        function showQuizScore() {
+            const content = document.getElementById('quizContent');
+            const pct = Math.round((quizScore / quizQuestions.length) * 100);
+            const emoji = pct >= 80 ? '🏆' : pct >= 60 ? '👍' : '📚';
+            content.innerHTML = `
+                <div class="quiz-result">
+                    <div class="quiz-result-emoji">${emoji}</div>
+                    <div class="quiz-result-score">${quizScore}/${quizQuestions.length}</div>
+                    <div class="quiz-result-text">نتيجتك: ${pct}%</div>
+                    <div class="quiz-result-bar"><div class="quiz-result-fill" style="width:${pct}%"></div></div>
+                </div>`;
+            document.getElementById('restartQuiz').style.display = 'flex';
+            document.getElementById('quizScore').textContent = `${pct}%`;
+            if (pct >= 80) launchConfetti();
+        }
+
+        // ─── Mind Map Generator ───
+        async function generateMindMap() {
+            if (!currentLectureText || currentLectureText.length < 50) {
+                showToast('الرجاء تحميل محاضرة أولاً');
+                return;
+            }
+            const modal = document.getElementById('mindmapModal');
+            const content = document.getElementById('mindmapContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء الخريطة الذهنية...</p></div>';
+
+            try {
+                const modelInfo = AI_MODELS[currentModel];
+                const isGroq = modelInfo?.provider === 'groq';
+                const response = await fetch(isGroq ? GROQ_API_URL : OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${isGroq ? GROQ_API_KEY : OPENROUTER_API_KEY}`,
+                        ...(isGroq ? {} : { 'HTTP-Referer': window.location.origin, 'X-Title': 'SmartEdu MindMap' })
+                    },
+                    body: JSON.stringify({
+                        model: isGroq ? modelInfo.groqModel : currentModel,
+                        messages: [{ role: 'user', content: `حلل المحاضرة التالية واستخرج المفهوم الرئيسي و4-6 مفاهيم فرعية. لكل مفهوم فرعي أضف 2-3 نقاط.\n\nالمحاضرة:\n${currentLectureText}\n\nالرد JSON فقط:\n{"center":"المفهوم الرئيسي","branches":[{"title":"فرعي","points":["نقطة"]}]}\nلا تضع نصاً خارج JSON.` }],
+                        max_tokens: 2000, temperature: 0.6
+                    })
+                });
+                const data = await response.json();
+                if (data.choices && data.choices[0]?.message?.content) {
+                    const jsonMatch = data.choices[0].message.content.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        renderMindMap(JSON.parse(jsonMatch[0]));
+                    } else {
+                        content.innerHTML = '<p>تعذر إنشاء الخريطة الذهنية. حاول مرة أخرى.</p>';
+                    }
+                }
+            } catch (error) {
+                content.innerHTML = `<p>خطأ: ${error.message}</p>`;
+            }
+        }
+
+        function renderMindMap(data) {
+            const content = document.getElementById('mindmapContent');
+            const colors = ['#6366f1', '#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899'];
+            let html = '<div class="mindmap">';
+            html += `<div class="mindmap-center">${data.center}</div>`;
+            html += '<div class="mindmap-branches">';
+            data.branches.forEach((branch, i) => {
+                const color = colors[i % colors.length];
+                html += `<div class="mindmap-branch" style="--branch-color:${color}; animation-delay:${i * 0.15}s">
+                    <div class="mindmap-branch-title">${branch.title}</div>
+                    <div class="mindmap-branch-points">
+                        ${branch.points.map(p => `<div class="mindmap-point">${p}</div>`).join('')}
+                    </div>
+                </div>`;
+            });
+            html += '</div></div>';
+            content.innerHTML = html;
+        }
+
+        // ─── Text-to-Speech ───
+        function speakText(text, btn) {
+            if (!('speechSynthesis' in window)) { showToast('المتصفح لا يدعم القراءة الصوتية'); return; }
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                if (btn) { btn.classList.remove('tts-active'); btn.innerHTML = '<i class="fas fa-volume-up"></i>'; }
+                return;
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ar-SA';
+            utterance.rate = 0.9;
+            if (btn) { btn.classList.add('tts-active'); btn.innerHTML = '<i class="fas fa-stop"></i>'; }
+            utterance.onend = () => { if (btn) { btn.classList.remove('tts-active'); btn.innerHTML = '<i class="fas fa-volume-up"></i>'; } };
+            utterance.onerror = () => { if (btn) { btn.classList.remove('tts-active'); btn.innerHTML = '<i class="fas fa-volume-up"></i>'; } showToast('تعذرت القراءة الصوتية'); };
+            speechSynthesis.speak(utterance);
+        }
+
+        // ─── Chat Search ───
+        function toggleChatSearch() {
+            const bar = document.getElementById('chatSearchBar');
+            if (bar.style.display === 'none' || !bar.style.display) {
+                bar.style.display = 'flex';
+                document.getElementById('chatSearchInput').focus();
+            } else {
+                bar.style.display = 'none';
+                document.getElementById('chatSearchInput').value = '';
+                clearSearchHighlights();
+                document.getElementById('searchCount').textContent = '';
+            }
+        }
+        function clearSearchHighlights() {
+            document.querySelectorAll('.search-highlight').forEach(el => el.classList.remove('search-highlight'));
+        }
+        function initChatSearch() {
+            document.getElementById('chatSearchClose').addEventListener('click', () => {
+                document.getElementById('chatSearchBar').style.display = 'none';
+                document.getElementById('chatSearchInput').value = '';
+                clearSearchHighlights();
+                document.getElementById('searchCount').textContent = '';
+            });
+            document.getElementById('chatSearchInput').addEventListener('input', function () {
+                clearSearchHighlights();
+                const query = this.value.trim().toLowerCase();
+                if (!query) { document.getElementById('searchCount').textContent = ''; return; }
+                const bubbles = document.querySelectorAll('#chatMessages .message-bubble');
+                let count = 0, firstMatch = null;
+                bubbles.forEach(bubble => {
+                    if (bubble.innerText.toLowerCase().includes(query)) {
+                        bubble.classList.add('search-highlight');
+                        count++;
+                        if (!firstMatch) firstMatch = bubble;
+                    }
+                });
+                document.getElementById('searchCount').textContent = count > 0 ? `${count} نتيجة` : 'لا توجد نتائج';
+                if (firstMatch) firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+
+        // ─── Pomodoro Timer ───
+        let pomodoroInterval = null;
+        let pomodoroTimeLeft = 25 * 60;
+        let pomodoroIsBreak = false;
+        const POMODORO_WORK = 25 * 60;
+        const POMODORO_BREAK = 5 * 60;
+
+        function togglePomodoro() {
+            const w = document.getElementById('pomodoroWidget');
+            w.style.display = w.style.display === 'none' ? 'flex' : 'none';
+        }
+        function startPomodoro() {
+            document.getElementById('pomodoroStart').style.display = 'none';
+            document.getElementById('pomodoroPause').style.display = 'flex';
+            pomodoroInterval = setInterval(() => {
+                pomodoroTimeLeft--;
+                updatePomodoroDisplay();
+                if (pomodoroTimeLeft <= 0) {
+                    clearInterval(pomodoroInterval);
+                    if (!pomodoroIsBreak) {
+                        showToast('🎉 أحسنت! وقت الاستراحة');
+                        pomodoroIsBreak = true;
+                        pomodoroTimeLeft = POMODORO_BREAK;
+                        document.getElementById('pomodoroStatus').textContent = 'وقت الاستراحة ☕';
+                    } else {
+                        showToast('⏰ وقت الدراسة!');
+                        pomodoroIsBreak = false;
+                        pomodoroTimeLeft = POMODORO_WORK;
+                        document.getElementById('pomodoroStatus').textContent = 'وقت الدراسة 📚';
+                    }
+                    document.getElementById('pomodoroStart').style.display = 'flex';
+                    document.getElementById('pomodoroPause').style.display = 'none';
+                }
+            }, 1000);
+        }
+        function pausePomodoro() {
+            clearInterval(pomodoroInterval);
+            document.getElementById('pomodoroStart').style.display = 'flex';
+            document.getElementById('pomodoroPause').style.display = 'none';
+        }
+        function resetPomodoro() {
+            clearInterval(pomodoroInterval);
+            pomodoroIsBreak = false;
+            pomodoroTimeLeft = POMODORO_WORK;
+            document.getElementById('pomodoroStatus').textContent = 'وقت الدراسة 📚';
+            document.getElementById('pomodoroStart').style.display = 'flex';
+            document.getElementById('pomodoroPause').style.display = 'none';
+            updatePomodoroDisplay();
+        }
+        function updatePomodoroDisplay() {
+            const mins = Math.floor(pomodoroTimeLeft / 60).toString().padStart(2, '0');
+            const secs = (pomodoroTimeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('pomodoroTimer').textContent = `${mins}:${secs}`;
+            const total = pomodoroIsBreak ? POMODORO_BREAK : POMODORO_WORK;
+            document.getElementById('pomodoroProgress').style.width = `${((total - pomodoroTimeLeft) / total) * 100}%`;
+        }
+        function initPomodoro() {
+            document.getElementById('pomodoroStart').addEventListener('click', startPomodoro);
+            document.getElementById('pomodoroPause').addEventListener('click', pausePomodoro);
+            document.getElementById('pomodoroReset').addEventListener('click', resetPomodoro);
+            document.getElementById('pomodoroClose').addEventListener('click', () => { document.getElementById('pomodoroWidget').style.display = 'none'; });
+        }
+
+        // ─── AI Creative Tools Helper ─── with Retry, Timeout, Auto-Fallback
+        async function callAITool(prompt, maxTokens = 2000, temp = 0.6, retries = 2) {
+            // Fallback chain: current model → Llama 3.3 70B → Llama 3.1 8B → Gemini 2.5 Flash
+            const fallbackChain = [
+                currentModel,
+                ...(currentModel !== 'groq/llama-3.3-70b' ? ['groq/llama-3.3-70b'] : []),
+                ...(currentModel !== 'groq/llama-3.1-8b' ? ['groq/llama-3.1-8b'] : []),
+                ...(currentModel !== 'gemini/gemini-2.5-flash' ? ['gemini/gemini-2.5-flash'] : []),
+            ];
+
+            for (let fi = 0; fi < fallbackChain.length; fi++) {
+                const modelKey = fallbackChain[fi];
+                const modelInfo = AI_MODELS[modelKey];
+                if (!modelInfo) continue;
+
+                for (let attempt = 0; attempt <= retries; attempt++) {
+                    try {
+                        const isGroq = modelInfo.provider === 'groq';
+                        const isGemini = modelInfo.provider === 'gemini';
+
+                        // 30-second timeout per request
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+                        let result = null;
+
+                        if (isGemini) {
+                            // ─── Gemini REST API ───
+                            const geminiResp = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+                                signal: controller.signal,
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                                    generationConfig: { temperature: temp, maxOutputTokens: maxTokens, topP: 1 }
+                                })
+                            });
+                            clearTimeout(timeoutId);
+
+                            if (!geminiResp.ok) {
+                                const errData = await geminiResp.json().catch(() => ({}));
+                                throw new Error(errData.error?.message || `Gemini HTTP ${geminiResp.status}`);
+                            }
+                            const geminiData = await geminiResp.json();
+                            result = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || null;
+
+                        } else {
+                            // ─── Groq / OpenRouter (OpenAI-compatible) ───
+                            const response = await fetch(isGroq ? GROQ_API_URL : OPENROUTER_API_URL, {
+                                signal: controller.signal,
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${isGroq ? GROQ_API_KEY : OPENROUTER_API_KEY}`,
+                                    ...(isGroq ? {} : { 'HTTP-Referer': window.location.origin, 'X-Title': 'SmartEdu Tool' })
+                                },
+                                body: JSON.stringify({
+                                    model: isGroq ? modelInfo.groqModel : modelKey,
+                                    messages: [{ role: 'user', content: prompt }],
+                                    max_tokens: maxTokens,
+                                    temperature: temp
+                                })
+                            });
+                            clearTimeout(timeoutId);
+
+                            if (!response.ok) {
+                                const errData = await response.json().catch(() => ({}));
+                                throw new Error(errData.error?.message || `HTTP ${response.status}`);
+                            }
+                            const data = await response.json();
+                            result = data.choices?.[0]?.message?.content || null;
+                        }
+
+                        // Notify if fallback was used
+                        if (fi > 0 && result) {
+                            showToast(`⚠️ تم التحويل إلى ${modelInfo.icon} ${modelInfo.name} تلقائياً`);
+                        }
+
+                        return result;
+
+                    } catch (err) {
+                        console.warn(`[callAITool] ${modelKey} محاولة ${attempt + 1}/${retries + 1}:`, err.message);
+                        if (attempt < retries) {
+                            // Exponential backoff: 1s, 2s
+                            await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+                        }
+                    }
+                }
+            }
+
+            // All models and retries exhausted
+            throw new Error('تعذّر الاتصال بجميع نماذج الذكاء الاصطناعي. تحقق من الاتصال بالإنترنت.');
+        }
+
+
+        // ─── 1. Visual Explainer ───
+        async function generateVisualExplainer() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('visualExplainerModal');
+            const content = document.getElementById('visualExplainerContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء الشرح المرئي...</p></div>';
+            try {
+                const result = await callAITool(`حلل المحاضرة التالية وأنشئ مخططاً بيانياً يوضح تدفق المفاهيم. المطلوب JSON فقط بالصيغة:{"title":"عنوان المخطط","steps":[{"id":1,"label":"المفهوم","desc":"شرح مختصر","type":"start|process|decision|end"}],"connections":[{"from":1,"to":2,"label":"يؤدي إلى"}]}\nأنشئ 6-8 خطوات. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\{[\s\S]*\}/);
+                if (jsonMatch) { renderVisualExplainer(JSON.parse(jsonMatch[0])); }
+                else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء الشرح المرئي. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderVisualExplainer(data) {
+            const content = document.getElementById('visualExplainerContent');
+            const typeColors = { start: '#10b981', process: '#6366f1', decision: '#f59e0b', end: '#ec4899' };
+            const typeIcons = { start: 'fa-play', process: 'fa-gear', decision: 'fa-code-branch', end: 'fa-flag-checkered' };
+            let html = `<div class="visual-explainer"><div class="ve-title">${data.title}</div><div class="ve-flow">`;
+            (data.steps || []).forEach((step, i) => {
+                const color = typeColors[step.type] || '#6366f1';
+                const icon = typeIcons[step.type] || 'fa-circle';
+                html += `<div class="ve-step" style="--step-color:${color}; animation-delay:${i * 0.2}s">
+                    <div class="ve-step-icon"><i class="fas ${icon}"></i></div>
+                    <div class="ve-step-num">${step.id}</div>
+                    <div class="ve-step-label">${step.label}</div>
+                    <div class="ve-step-desc">${step.desc}</div></div>`;
+                if (i < (data.steps || []).length - 1) {
+                    const conn = (data.connections || []).find(c => c.from === step.id);
+                    html += `<div class="ve-connector" style="animation-delay:${i * 0.2 + 0.1}s">
+                        <div class="ve-connector-line"></div><div class="ve-connector-arrow"><i class="fas fa-arrow-down"></i></div>
+                        ${conn?.label ? `<span class="ve-connector-label">${conn.label}</span>` : ''}</div>`;
+                }
+            });
+            html += '</div></div>';
+            content.innerHTML = html;
+        }
+
+        // ─── 2. Difficulty Analyzer ───
+        async function analyzeDifficulty() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('difficultyModal');
+            const content = document.getElementById('difficultyContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري تحليل صعوبة المحاضرة...</p></div>';
+            try {
+                const result = await callAITool(`حلل صعوبة المحاضرة التالية. المطلوب JSON فقط بالصيغة:{"difficulty":75,"level":"متوسط-صعب","studyTime":"3 ساعات","hardConcepts":["مفهوم1","مفهوم2","مفهوم3"],"easyConcepts":["مفهوم1","مفهوم2"],"tips":["نصيحة1","نصيحة2","نصيحة3"],"breakdown":{"theory":60,"practical":25,"memorize":15}}\ndifficulty رقم من 0-100. breakdown نسب مئوية مجموعها 100. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\{[\s\S]*\}/);
+                if (jsonMatch) { renderDifficultyAnalysis(JSON.parse(jsonMatch[0])); }
+                else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر تحليل المحاضرة. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderDifficultyAnalysis(data) {
+            const content = document.getElementById('difficultyContent');
+            const diffColor = data.difficulty > 70 ? '#ef4444' : data.difficulty > 40 ? '#f59e0b' : '#10b981';
+            const diffEmoji = data.difficulty > 70 ? '🔥' : data.difficulty > 40 ? '⚡' : '✨';
+            content.innerHTML = `<div class="difficulty-analyzer">
+                <div class="da-gauge-section">
+                    <div class="da-gauge"><svg viewBox="0 0 200 120" class="da-gauge-svg">
+                        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" stroke-linecap="round"/>
+                        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="${diffColor}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${data.difficulty * 2.51} 251" class="da-gauge-fill"/>
+                    </svg><div class="da-gauge-value">${data.difficulty}%</div><div class="da-gauge-label">${diffEmoji} ${data.level}</div></div>
+                    <div class="da-time-badge"><i class="fas fa-clock"></i> الوقت المقترح: ${data.studyTime}</div>
+                </div>
+                <div class="da-breakdown"><div class="da-breakdown-title">تحليل المحتوى</div>
+                    <div class="da-bar-item"><span class="da-bar-label">نظري</span><div class="da-bar-track"><div class="da-bar-fill" style="width:${data.breakdown?.theory || 50}%;background:#6366f1;animation-delay:0.3s"></div></div><span class="da-bar-value">${data.breakdown?.theory || 50}%</span></div>
+                    <div class="da-bar-item"><span class="da-bar-label">عملي</span><div class="da-bar-track"><div class="da-bar-fill" style="width:${data.breakdown?.practical || 30}%;background:#06b6d4;animation-delay:0.5s"></div></div><span class="da-bar-value">${data.breakdown?.practical || 30}%</span></div>
+                    <div class="da-bar-item"><span class="da-bar-label">حفظ</span><div class="da-bar-track"><div class="da-bar-fill" style="width:${data.breakdown?.memorize || 20}%;background:#8b5cf6;animation-delay:0.7s"></div></div><span class="da-bar-value">${data.breakdown?.memorize || 20}%</span></div>
+                </div>
+                <div class="da-concepts-grid">
+                    <div class="da-concepts-col da-hard"><div class="da-concepts-header"><i class="fas fa-fire"></i> مفاهيم صعبة</div>${(data.hardConcepts || []).map(c => `<div class="da-concept-tag hard">${c}</div>`).join('')}</div>
+                    <div class="da-concepts-col da-easy"><div class="da-concepts-header"><i class="fas fa-check-circle"></i> مفاهيم سهلة</div>${(data.easyConcepts || []).map(c => `<div class="da-concept-tag easy">${c}</div>`).join('')}</div>
+                </div>
+                <div class="da-tips"><div class="da-tips-title"><i class="fas fa-lightbulb"></i> نصائح ذكية للدراسة</div>
+                    ${(data.tips || []).map((t, i) => `<div class="da-tip" style="animation-delay:${0.3 + i * 0.15}s"><span class="da-tip-num">${i + 1}</span>${t}</div>`).join('')}
+                </div></div>`;
+        }
+
+        // ─── 3. AI Study Planner ───
+        async function generateStudyPlan() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('studyPlanModal');
+            const content = document.getElementById('studyPlanContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء خطة الدراسة الذكية...</p></div>';
+            try {
+                const result = await callAITool(`أنشئ خطة دراسة مفصلة لهذه المحاضرة. المطلوب JSON فقط:{"title":"عنوان الخطة","totalDays":3,"dailyHours":2,"sessions":[{"day":1,"title":"اليوم الأول","focus":"التركيز","tasks":["مهمة1","مهمة2"],"duration":"ساعتان","priority":"high|medium|low","tip":"نصيحة"}],"keyPriorities":["أولوية1","أولوية2"]}\nأنشئ 3-5 جلسات دراسية. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\{[\s\S]*\}/);
+                if (jsonMatch) { renderStudyPlan(JSON.parse(jsonMatch[0])); }
+                else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء الخطة. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderStudyPlan(data) {
+            const content = document.getElementById('studyPlanContent');
+            const priorityColors = { high: '#ef4444', medium: '#f59e0b', low: '#10b981' };
+            const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
+            let html = `<div class="study-planner">
+                <div class="sp-header-info"><div class="sp-stat"><i class="fas fa-calendar-days"></i> ${data.totalDays} أيام</div><div class="sp-stat"><i class="fas fa-clock"></i> ${data.dailyHours} ساعات/يوم</div></div>
+                <div class="sp-timeline">`;
+            (data.sessions || []).forEach((session, i) => {
+                const pColor = priorityColors[session.priority] || '#6366f1';
+                html += `<div class="sp-session" style="animation-delay:${i * 0.2}s">
+                    <div class="sp-session-marker" style="background:${pColor}"><i class="fas fa-bookmark"></i></div>
+                    <div class="sp-session-content"><div class="sp-session-head"><h4>${session.title}</h4>
+                        <span class="sp-priority" style="background:${pColor}20;color:${pColor}"><i class="fas fa-flag"></i> ${priorityLabels[session.priority] || 'متوسطة'}</span></div>
+                        <div class="sp-session-focus"><i class="fas fa-bullseye"></i> ${session.focus}</div>
+                        <div class="sp-session-duration"><i class="fas fa-hourglass-half"></i> ${session.duration}</div>
+                        <div class="sp-session-tasks">${(session.tasks || []).map(t => `<div class="sp-task"><i class="fas fa-check-square"></i> ${t}</div>`).join('')}</div>
+                        ${session.tip ? `<div class="sp-tip"><i class="fas fa-lightbulb"></i> ${session.tip}</div>` : ''}
+                    </div></div>`;
+            });
+            html += `</div><div class="sp-priorities"><div class="sp-section-title"><i class="fas fa-star"></i> أولويات رئيسية</div>
+                ${(data.keyPriorities || []).map((p, i) => `<div class="sp-priority-item" style="animation-delay:${0.5 + i * 0.1}s"><span class="sp-priority-num">${i + 1}</span>${p}</div>`).join('')}
+            </div></div>`;
+            content.innerHTML = html;
+        }
+
+        // ─── 4. Concept Connector ───
+        async function generateConceptConnector() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('conceptConnectorModal');
+            const content = document.getElementById('conceptConnectorContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري تحليل وربط المفاهيم...</p></div>';
+            try {
+                const result = await callAITool(`حلل المحاضرة واستخرج المفاهيم الأساسية والعلاقات بينها. المطلوب JSON فقط:{"nodes":[{"id":1,"label":"المفهوم","category":"core|sub|detail","description":"شرح مختصر"}],"edges":[{"from":1,"to":2,"relation":"يعتمد على","strength":"strong|medium|weak"}]}\nأنشئ 6-8 عقد و5-8 علاقات. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\{[\s\S]*\}/);
+                if (jsonMatch) { renderConceptNetwork(JSON.parse(jsonMatch[0])); }
+                else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر تحليل المفاهيم. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderConceptNetwork(data) {
+            const content = document.getElementById('conceptConnectorContent');
+            const catColors = { core: '#6366f1', sub: '#06b6d4', detail: '#8b5cf6' };
+            const catLabels = { core: 'أساسي', sub: 'فرعي', detail: 'تفصيلي' };
+            const strengthWidth = { strong: 3, medium: 2, weak: 1 };
+            const nodes = data.nodes || [];
+            const cx = 300, cy = 220, radius = 160;
+            nodes.forEach((node, i) => {
+                const angle = (i / nodes.length) * 2 * Math.PI - Math.PI / 2;
+                node.x = cx + radius * Math.cos(angle);
+                node.y = cy + radius * Math.sin(angle);
+            });
+            let svg = `<svg class="concept-network-svg" viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg">
+                <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/></marker></defs>`;
+            (data.edges || []).forEach((edge, i) => {
+                const fromNode = nodes.find(n => n.id === edge.from);
+                const toNode = nodes.find(n => n.id === edge.to);
+                if (!fromNode || !toNode) return;
+                const sw = strengthWidth[edge.strength] || 2;
+                const color = edge.strength === 'strong' ? '#6366f1' : edge.strength === 'medium' ? '#06b6d4' : '#94a3b8';
+                svg += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${color}" stroke-width="${sw}" ${edge.strength === 'weak' ? 'stroke-dasharray="5,5"' : ''} opacity="0.6" marker-end="url(#arrowhead)" class="cn-edge" style="animation-delay:${i * 0.15}s"/>
+                <text x="${(fromNode.x + toNode.x) / 2}" y="${(fromNode.y + toNode.y) / 2 - 8}" text-anchor="middle" fill="#94a3b8" font-size="9" class="cn-edge-label">${edge.relation || ''}</text>`;
+            });
+            nodes.forEach((node, i) => {
+                const color = catColors[node.category] || '#6366f1';
+                const r = node.category === 'core' ? 35 : 28;
+                svg += `<g class="cn-node" style="animation-delay:${i * 0.12}s" data-desc="${(node.description || '').replace(/"/g, '&quot;')}">
+                    <circle cx="${node.x}" cy="${node.y}" r="${r}" fill="${color}20" stroke="${color}" stroke-width="2"/>
+                    <text x="${node.x}" y="${node.y + 4}" text-anchor="middle" fill="${color}" font-size="11" font-weight="600">${node.label.substring(0, 12)}</text></g>`;
+            });
+            svg += '</svg>';
+            let legend = `<div class="cn-legend">${Object.entries(catLabels).map(([k, v]) => `<span class="cn-legend-item"><span class="cn-legend-dot" style="background:${catColors[k]}"></span>${v}</span>`).join('')}</div>`;
+            let tooltip = `<div class="cn-tooltip" id="cnTooltip" style="display:none;"></div>`;
+            content.innerHTML = `<div class="concept-network">${svg}${legend}${tooltip}</div>`;
+            content.querySelectorAll('.cn-node').forEach(node => {
+                node.addEventListener('mouseenter', function () {
+                    const desc = this.dataset.desc;
+                    if (desc) { const tt = document.getElementById('cnTooltip'); tt.textContent = desc; tt.style.display = 'block'; }
+                });
+                node.addEventListener('mouseleave', () => { document.getElementById('cnTooltip').style.display = 'none'; });
+            });
+        }
+
+        // ─── 5. Smart Examples ───
+        async function generateSmartExamples() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('smartExamplesModal');
+            const content = document.getElementById('smartExamplesContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء الأمثلة الذكية...</p></div>';
+            try {
+                const result = await callAITool(`أنشئ أمثلة عملية وتطبيقات واقعية لأهم المفاهيم في المحاضرة. المطلوب JSON فقط بصيغة مصفوفة:[{"concept":"المفهوم","examples":[{"title":"عنوان المثال","desc":"شرح المثال","domain":"تقنية|علمية|يومية","icon":"💻|🔬|🏠"}]}]\nأنشئ 4-6 مفاهيم ولكل مفهوم 2-3 أمثلة. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\[[\s\S]*\]/);
+                if (jsonMatch) { renderSmartExamples(JSON.parse(jsonMatch[0])); }
+                else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء الأمثلة. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderSmartExamples(data) {
+            const content = document.getElementById('smartExamplesContent');
+            const domainColors = { 'تقنية': '#6366f1', 'علمية': '#06b6d4', 'يومية': '#10b981' };
+            let html = '<div class="smart-examples">';
+            (data || []).forEach((item, i) => {
+                html += `<div class="se-concept" style="animation-delay:${i * 0.15}s"><div class="se-concept-header"><i class="fas fa-bookmark"></i> ${item.concept}</div><div class="se-examples-grid">
+                    ${(item.examples || []).map((ex, j) => {
+                    const color = domainColors[ex.domain] || '#6366f1';
+                    return `<div class="se-example-card" style="--card-color:${color};animation-delay:${(i * 0.15) + (j * 0.1)}s">
+                            <div class="se-example-icon">${ex.icon || '💡'}</div><div class="se-example-title">${ex.title}</div>
+                            <div class="se-example-desc">${ex.desc}</div>
+                            <div class="se-example-domain" style="color:${color}"><i class="fas fa-tag"></i> ${ex.domain}</div></div>`;
+                }).join('')}</div></div>`;
+            });
+            html += '</div>';
+            content.innerHTML = html;
+        }
+
+        // ─── 6. Speed Challenge ───
+        let speedQuestions = [], speedCurrentIndex = 0, speedScore = 0, speedStreak = 0, speedTimerInterval = null, speedTimeLeft = 15;
+
+        async function generateSpeedChallenge() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('speedChallengeModal');
+            const content = document.getElementById('speedChallengeContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>⚡ جاري تحضير تحدي السرعة...</p></div>';
+            document.getElementById('speedScore').textContent = '';
+            try {
+                const result = await callAITool(`أنشئ 8 أسئلة سريعة وقصيرة من المحاضرة. كل سؤال بـ4 خيارات قصيرة. المطلوب JSON فقط بصيغة مصفوفة:[{"q":"السؤال القصير","options":["أ","ب","ج","د"],"correct":0,"points":10}]\ncorrect هو index الإجابة الصحيحة (0-3). لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 3000)}`);
+                const jsonMatch = result?.match(/\[[\s\S]*\]/);
+                if (jsonMatch) {
+                    speedQuestions = JSON.parse(jsonMatch[0]);
+                    speedCurrentIndex = 0; speedScore = 0; speedStreak = 0;
+                    renderSpeedQuestion();
+                } else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء التحدي. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderSpeedQuestion() {
+            const content = document.getElementById('speedChallengeContent');
+            if (speedCurrentIndex >= speedQuestions.length) { showSpeedResults(); return; }
+            const q = speedQuestions[speedCurrentIndex];
+            speedTimeLeft = 15;
+            content.innerHTML = `<div class="speed-hud">
+                <div class="speed-streak">${speedStreak > 1 ? `🔥 x${speedStreak}` : ''}</div>
+                <div class="speed-counter">${speedCurrentIndex + 1}/${speedQuestions.length}</div>
+                <div class="speed-points">⭐ ${speedScore}</div></div>
+                <div class="speed-timer-circle"><svg viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/>
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="#6366f1" stroke-width="6" stroke-dasharray="283" stroke-dashoffset="0" stroke-linecap="round" id="speedTimerArc" class="speed-timer-arc"/>
+                </svg><div class="speed-timer-text" id="speedTimerText">${speedTimeLeft}</div></div>
+                <div class="speed-question">${q.q}</div>
+                <div class="speed-options">${q.options.map((opt, i) => `<button class="speed-option" data-index="${i}" type="button">${opt}</button>`).join('')}</div>`;
+            clearInterval(speedTimerInterval);
+            const arc = document.getElementById('speedTimerArc');
+            const timerText = document.getElementById('speedTimerText');
+            speedTimerInterval = setInterval(() => {
+                speedTimeLeft--;
+                timerText.textContent = speedTimeLeft;
+                arc.style.strokeDashoffset = 283 - (speedTimeLeft / 15) * 283;
+                if (speedTimeLeft <= 5) arc.style.stroke = '#ef4444';
+                else if (speedTimeLeft <= 10) arc.style.stroke = '#f59e0b';
+                if (speedTimeLeft <= 0) {
+                    clearInterval(speedTimerInterval); speedStreak = 0;
+                    content.querySelectorAll('.speed-option').forEach(b => b.disabled = true);
+                    content.querySelectorAll('.speed-option')[q.correct]?.classList.add('correct');
+                    setTimeout(() => { speedCurrentIndex++; renderSpeedQuestion(); }, 1000);
+                }
+            }, 1000);
+            content.querySelectorAll('.speed-option').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    clearInterval(speedTimerInterval);
+                    const selected = parseInt(this.dataset.index);
+                    content.querySelectorAll('.speed-option').forEach(b => b.disabled = true);
+                    if (selected === q.correct) {
+                        this.classList.add('correct'); speedStreak++;
+                        const bonus = speedStreak > 1 ? speedStreak : 1;
+                        speedScore += (q.points || 10) * bonus + Math.max(speedTimeLeft * 2, 0);
+                        content.closest('.modal-container')?.classList.add('speed-correct-flash');
+                        setTimeout(() => content.closest('.modal-container')?.classList.remove('speed-correct-flash'), 500);
+                    } else {
+                        this.classList.add('wrong');
+                        content.querySelectorAll('.speed-option')[q.correct]?.classList.add('correct');
+                        speedStreak = 0;
+                    }
+                    setTimeout(() => { speedCurrentIndex++; renderSpeedQuestion(); }, 1200);
+                });
+            });
+        }
+
+        function showSpeedResults() {
+            clearInterval(speedTimerInterval);
+            const content = document.getElementById('speedChallengeContent');
+            const maxScore = speedQuestions.reduce((sum, q) => sum + (q.points || 10), 0) * 3;
+            const pct = Math.min(Math.round((speedScore / maxScore) * 100), 100);
+            const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '⚡' : '📚';
+            const message = pct >= 80 ? 'أداء خرافي! 🎉' : pct >= 50 ? 'أداء جيد! 💪' : 'حاول مرة أخرى! 📖';
+            content.innerHTML = `<div class="speed-result">
+                <div class="speed-result-emoji">${emoji}</div>
+                <div class="speed-result-message">${message}</div>
+                <div class="speed-result-score">${speedScore} نقطة</div>
+                <div class="speed-result-bar"><div class="speed-result-fill" style="width:${pct}%"></div></div>
+                <button class="modal-btn" onclick="generateSpeedChallenge()" type="button"><i class="fas fa-redo"></i> إعادة التحدي</button></div>`;
+            document.getElementById('speedScore').textContent = `${speedScore} نقطة`;
+            if (pct >= 80 && typeof launchConfetti === 'function') launchConfetti();
+        }
+
+        // ─── 7. Cornell Notes Generator ───
+        let lastCornellText = '';
+
+        async function generateCornellNotes() {
+            if (!currentLectureText || currentLectureText.length < 50) { showToast('الرجاء تحميل محاضرة أولاً'); return; }
+            const modal = document.getElementById('cornellNotesModal');
+            const content = document.getElementById('cornellNotesContent');
+            modal.classList.add('active');
+            content.innerHTML = '<div class="modal-loading"><div class="spinner-dots"><span></span><span></span><span></span></div><p>جاري إنشاء ملاحظات Cornell...</p></div>';
+            try {
+                const result = await callAITool(`حول المحاضرة لنظام ملاحظات Cornell. المطلوب JSON فقط:{"title":"عنوان المحاضرة","date":"اليوم","cues":["سؤال رئيسي1","سؤال رئيسي2","سؤال3","سؤال4","سؤال5"],"notes":["ملاحظة تفصيلية1","ملاحظة تفصيلية2","ملاحظة3","ملاحظة4","ملاحظة5"],"summary":"ملخص شامل في 3-4 جمل"}\ncues هي أسئلة رئيسية، notes هي ملاحظات تفصيلية مطابقة. لا تضع نصاً خارج JSON.\n\nالمحاضرة:\n${currentLectureText.substring(0, 4000)}`, 3000);
+                const jsonMatch = result?.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    const parsed = JSON.parse(jsonMatch[0]);
+                    renderCornellNotes(parsed);
+                    lastCornellText = `ملاحظات Cornell - ${parsed.title}\n\nأسئلة رئيسية:\n${(parsed.cues || []).map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\nملاحظات:\n${(parsed.notes || []).map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\nالملخص:\n${parsed.summary}`;
+                } else { content.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">تعذر إنشاء الملاحظات. حاول مرة أخرى.</p>'; }
+            } catch (error) { content.innerHTML = `<p style="text-align:center;color:#ef4444">خطأ: ${error.message}</p>`; }
+        }
+
+        function renderCornellNotes(data) {
+            const content = document.getElementById('cornellNotesContent');
+            content.innerHTML = `<div class="cornell-notes">
+                <div class="cornell-header"><div class="cornell-title">${data.title}</div>
+                    <div class="cornell-date"><i class="fas fa-calendar"></i> ${data.date || new Date().toLocaleDateString('ar-EG')}</div></div>
+                <div class="cornell-body">
+                    <div class="cornell-cues"><div class="cornell-section-label">أسئلة رئيسية</div>
+                        ${(data.cues || []).map((c, i) => `<div class="cornell-cue" style="animation-delay:${i * 0.1}s"><span class="cornell-cue-marker">?</span>${c}</div>`).join('')}</div>
+                    <div class="cornell-notes-col"><div class="cornell-section-label">ملاحظات</div>
+                        ${(data.notes || []).map((n, i) => `<div class="cornell-note" style="animation-delay:${i * 0.1}s"><span class="cornell-note-bullet">●</span>${n}</div>`).join('')}</div>
+                </div>
+                <div class="cornell-summary"><div class="cornell-section-label">الملخص</div>
+                    <div class="cornell-summary-text">${data.summary}</div></div></div>`;
+        }
+
+        // ─── Keyboard Shortcuts ───
+        function initKeyboardShortcuts() {
+            document.addEventListener('keydown', function (e) {
+                if (e.ctrlKey && e.key === 'k') { e.preventDefault(); toggleChatSearch(); }
+                if (e.ctrlKey && e.key === '/') { e.preventDefault(); document.getElementById('shortcutsModal').classList.toggle('active'); }
+                if (e.ctrlKey && e.key === 'l') { e.preventDefault(); clearChat(); }
+                if (e.ctrlKey && e.shiftKey && e.key === 'T') { e.preventDefault(); document.getElementById('themeToggleBtn').click(); }
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+                    const sb = document.getElementById('chatSearchBar');
+                    if (sb && sb.style.display !== 'none') { sb.style.display = 'none'; document.getElementById('chatSearchInput').value = ''; clearSearchHighlights(); }
+                }
+            });
+        }
+
+        // ─── Event Listeners ───
+        document.getElementById('sendBtn').addEventListener('click', () => sendMessage());
+        document.getElementById('stopBtn').addEventListener('click', stopResponse);
+
+        document.getElementById('chatInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && !isWaitingForResponse) sendMessage();
+        });
+
+        // Quick Actions
+        document.querySelectorAll('.quick-action-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                sendMessage(this.dataset.prompt);
+            });
+        });
+
+        // AI FAB Toggle
+        document.getElementById('aiFab').addEventListener('click', function () {
+            const panel = document.getElementById('chatPanel');
+            const content = document.getElementById('content');
+            panel.classList.toggle('hidden');
+
+            // Toggle body class so FAB hides when chat is open
+            if (panel.classList.contains('hidden')) {
+                document.body.classList.remove('chat-open');
+                this.title = 'فتح المساعد الذكي';
+            } else {
+                document.body.classList.add('chat-open');
+                this.title = 'إغلاق المساعد الذكي';
+            }
+
+            const iframe = content.querySelector('iframe');
+            if (iframe) {
+                iframe.style.width = panel.classList.contains('hidden') ? '100%' : '100%';
+            }
+        });
+
+        // Chat Close Button (inside chat header)
+        document.getElementById('chatCloseBtn').addEventListener('click', function () {
+            const panel = document.getElementById('chatPanel');
+            panel.classList.add('hidden');
+            document.body.classList.remove('chat-open');
+            document.getElementById('aiFab').title = 'فتح المساعد الذكي';
+        });
+
+        // ─── Model Switcher ───
+        const modelSwitcherBtn = document.getElementById('modelSwitcherBtn');
+        const modelDropdown = document.getElementById('modelDropdown');
+        const modelNameShort = document.getElementById('modelNameShort');
+
+        // Toggle dropdown
+        modelSwitcherBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modelDropdown.classList.toggle('open');
+            modelSwitcherBtn.querySelector('.model-arrow').classList.toggle('rotated');
+        });
+
+        // Close dropdown on outside click
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.model-switcher')) {
+                modelDropdown.classList.remove('open');
+                modelSwitcherBtn.querySelector('.model-arrow').classList.remove('rotated');
+            }
+        });
+
+        // Model selection
+        document.querySelectorAll('.model-option').forEach(option => {
+            option.addEventListener('click', function () {
+                const modelId = this.dataset.model;
+                currentModel = modelId;
+                window.currentModel = modelId; // sync for external scripts (ai_creative_tools.js)
+                localStorage.setItem('smartedu_model', modelId);
+
+                // Update active state
+                document.querySelectorAll('.model-option').forEach(o => o.classList.remove('active'));
+                this.classList.add('active');
+
+                // Update button text
+                const modelInfo = AI_MODELS[modelId];
+                modelNameShort.textContent = modelInfo.short;
+
+                // Show/hide reasoning toggle based on model capabilities
+                const reasoningWrapper = document.getElementById('reasoningToggleWrapper');
+                if (modelInfo.supportsReasoning) {
+                    reasoningWrapper.style.display = 'flex';
+                } else {
+                    reasoningWrapper.style.display = 'none';
+                    reasoningMode = false;
+                    document.getElementById('reasoningToggle').checked = false;
+                    localStorage.setItem('smartedu_reasoning', 'false');
+                }
+
+                // Close dropdown
+                modelDropdown.classList.remove('open');
+                modelSwitcherBtn.querySelector('.model-arrow').classList.remove('rotated');
+
+                // Clear conversation history for new model
+                conversationHistory = [];
+                showToast(`تم التبديل إلى ${modelInfo.icon} ${modelInfo.name}`);
+            });
+        });
+
+        // Initialize model switcher from saved state
+        (function initModelSwitcher() {
+            const saved = localStorage.getItem('smartedu_model');
+            if (saved && AI_MODELS[saved]) {
+                currentModel = saved;
+                const modelInfo = AI_MODELS[saved];
+                modelNameShort.textContent = modelInfo.short;
+                document.querySelectorAll('.model-option').forEach(o => {
+                    o.classList.toggle('active', o.dataset.model === saved);
+                });
+            }
+        })();
+
+        // ─── Reasoning Toggle ───
+        document.getElementById('reasoningToggle').addEventListener('change', function () {
+            reasoningMode = this.checked;
+            localStorage.setItem('smartedu_reasoning', reasoningMode.toString());
+            showToast(reasoningMode ? '🧠 تم تفعيل وضع التفكير العميق' : '⚡ تم إيقاف وضع التفكير العميق');
+        });
+
+        // Initialize reasoning toggle state
+        (function initReasoningToggle() {
+            const modelInfo = AI_MODELS[currentModel];
+            if (modelInfo?.supportsReasoning) {
+                document.getElementById('reasoningToggleWrapper').style.display = 'flex';
+                document.getElementById('reasoningToggle').checked = reasoningMode;
+            }
+        })();
+
+        // Toolbar buttons
+        document.getElementById('summarizeBtn').addEventListener('click', summarizeLecture);
+        document.getElementById('flashcardsBtn').addEventListener('click', generateFlashcards);
+        document.getElementById('clearChatBtn').addEventListener('click', clearChat);
+        document.getElementById('bookmarksBtn').addEventListener('click', showBookmarks);
+        document.getElementById('quizBtn').addEventListener('click', generateQuiz);
+        document.getElementById('mindmapBtn').addEventListener('click', generateMindMap);
+        document.getElementById('searchToggleBtn').addEventListener('click', toggleChatSearch);
+        document.getElementById('pomodoroBtn').addEventListener('click', togglePomodoro);
+        document.getElementById('shortcutsBtn').addEventListener('click', () => document.getElementById('shortcutsModal').classList.toggle('active'));
+        document.getElementById('restartQuiz').addEventListener('click', generateQuiz);
+
+        // New AI Creative Tools
+        document.getElementById('visualExplainerBtn').addEventListener('click', generateVisualExplainer);
+        document.getElementById('difficultyBtn').addEventListener('click', analyzeDifficulty);
+        document.getElementById('studyPlanBtn').addEventListener('click', generateStudyPlan);
+        document.getElementById('conceptConnectorBtn').addEventListener('click', generateConceptConnector);
+        document.getElementById('smartExamplesBtn').addEventListener('click', generateSmartExamples);
+        document.getElementById('speedChallengeBtn').addEventListener('click', generateSpeedChallenge);
+        document.getElementById('cornellNotesBtn').addEventListener('click', generateCornellNotes);
+
+        // Speed Challenge timer cleanup
+        document.getElementById('closeSpeedChallengeModal')?.addEventListener('click', () => clearInterval(speedTimerInterval));
+        document.getElementById('speedChallengeModal')?.addEventListener('click', function (e) {
+            if (e.target === this) clearInterval(speedTimerInterval);
+        });
+
+        // Cornell Notes downloads
+        document.getElementById('downloadCornellPdf').addEventListener('click', () => {
+            if (!lastCornellText) { showToast('لا توجد ملاحظات'); return; }
+            exportToPDF(lastCornellText, `ملاحظات Cornell - ${currentLectureTitle}`);
+        });
+        document.getElementById('downloadCornellWord').addEventListener('click', () => {
+            if (!lastCornellText) { showToast('لا توجد ملاحظات'); return; }
+            exportToWord(lastCornellText, `ملاحظات Cornell - ${currentLectureTitle}`);
+        });
+
+        // Export buttons
+        document.getElementById('exportPdfBtn').addEventListener('click', () => {
+            const messages = getConversationText();
+            if (!messages) { showToast('لا توجد محادثة لتصديرها'); return; }
+            exportToPDF(messages, currentLectureTitle);
+            showToast('جاري تنزيل ملف PDF...');
+        });
+
+        document.getElementById('exportWordBtn').addEventListener('click', () => {
+            const messages = getConversationText();
+            if (!messages) { showToast('لا توجد محادثة لتصديرها'); return; }
+            exportToWord(messages, currentLectureTitle);
+            showToast('جاري تنزيل ملف Word...');
+        });
+
+        // Summary download buttons
+        document.getElementById('downloadSummaryPdf').addEventListener('click', () => {
+            if (!lastSummaryText) { showToast('لا يوجد تلخيص'); return; }
+            exportToPDF(lastSummaryText, `تلخيص - ${currentLectureTitle}`);
+        });
+
+        document.getElementById('downloadSummaryWord').addEventListener('click', () => {
+            if (!lastSummaryText) { showToast('لا يوجد تلخيص'); return; }
+            exportToWord(lastSummaryText, `تلخيص - ${currentLectureTitle}`);
+        });
+
+        // Flashcard navigation
+        document.getElementById('prevCard').addEventListener('click', () => {
+            if (currentCardIndex > 0) { currentCardIndex--; renderFlashcard(); }
+        });
+        document.getElementById('nextCard').addEventListener('click', () => {
+            if (currentCardIndex < flashcards.length - 1) { currentCardIndex++; renderFlashcard(); }
+        });
+
+        // Modal close buttons
+        document.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', function () {
+                this.closest('.modal-overlay').classList.remove('active');
+            });
+        });
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function (e) {
+                if (e.target === this) this.classList.remove('active');
+            });
+        });
+
+        // ─── Get Conversation Text ───
+        function getConversationText() {
+            const messages = document.querySelectorAll('#chatMessages .message');
+            if (messages.length <= 1) return null;
+
+            let text = '';
+            messages.forEach(msg => {
+                const bubble = msg.querySelector('.message-bubble');
+                if (!bubble) return;
+                const isUser = msg.classList.contains('user-message');
+                text += (isUser ? 'السؤال: ' : 'الإجابة: ') + bubble.innerText + '\n\n';
+            });
+            return text;
+        }
+
+        // ─── Keyboard Shortcuts ───
+        function initKeyboardShortcuts() {
+            // ⚡ منع Enter من تشغيل أي navigation في كل inputs
+            document.querySelectorAll('input[type="text"], input:not([type])').forEach(inp => {
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        // إذا كان chatInput → أرسل الرسالة
+                        if (inp.id === 'chatInput') sendMessage();
+                    }
+                });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                // Ctrl+Enter = إرسال
+                if (e.ctrlKey && e.key === 'Enter') {
+                    e.preventDefault();
+                    sendMessage();
+                }
+                // Escape = إغلاق المودال المفتوح
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-overlay.active, .creative-modal.active').forEach(m => m.classList.remove('active'));
+                }
+                // Ctrl+/ = فتح البحث
+                if (e.ctrlKey && e.key === '/') {
+                    e.preventDefault();
+                    toggleChatSearch();
+                }
+            });
+        }
+
+        // ─── Initialize ───
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchLectures();
+            initVoiceInput();
+            initChatSearch();
+            initPomodoro();
+            initKeyboardShortcuts();
+            // Set welcome message time
+            const wt = document.getElementById('welcomeTime');
+            if (wt) wt.textContent = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        });
+    </script>
+
+    <!-- ================================================================
+         CREATIVE AI TOOLS v2.0 — 5 MODALS
+         ================================================================ -->
+
+    <!-- 1. 🧬 محلل الفهم الحقيقي -->
+    <div class="creative-modal" id="deepUnderstandModal">
+        <div class="creative-modal-box">
+            <div class="creative-modal-header">
+                <div class="creative-modal-title">
+                    <div class="ct-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <span>محلل الفهم الحقيقي</span>
+                </div>
+                <button class="creative-modal-close" id="closeDeepUnderstandModal" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="creative-modal-body" id="deepUnderstandContent">
+                <div class="dua-loading">
+                    <div class="dua-brain">
+                        <div class="brain-pulse"></div><i class="fas fa-brain"></i>
+                    </div>
+                    <p class="dua-loading-text">جاري تحميل الأداة...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.  مدرس AI صوتي -->
+    <div class="creative-modal" id="voiceTeacherModal">
+        <div class="creative-modal-box">
+            <div class="creative-modal-header">
+                <div class="creative-modal-title">
+                    <div class="ct-icon" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff">
+                        <i class="fas fa-microphone-lines"></i>
+                    </div>
+                    <span>المدرّس الصوتي AI</span>
+                </div>
+                <button class="creative-modal-close" id="closeVoiceTeacherModal" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="creative-modal-body">
+                <div class="vt-avatar-section">
+                    <div class="vt-avatar">🎓</div>
+                    <div class="vt-avatar-wave" id="vtAvatarWave">
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                        <div class="vt-wave-bar"></div>
+                    </div>
+                    <div class="vt-teacher-name">د. سمارت — مدرسك الذكي</div>
+                    <div class="vt-teacher-sub">يشرح لك المحاضرة ويجيب على أسئلتك بصوته</div>
+                    <div class="vt-controls">
+                        <button class="vt-ctrl-btn primary" id="vtStartBtn" type="button">
+                            <i class="fas fa-play"></i> ابدأ الشرح الصوتي
+                        </button>
+                        <button class="vt-ctrl-btn secondary hidden" id="vtPauseBtn" type="button">
+                            <i class="fas fa-pause"></i> إيقاف مؤقت
+                        </button>
+                        <button class="vt-ctrl-btn danger" id="vtStopBtn" type="button">
+                            <i class="fas fa-stop"></i> إيقاف
+                        </button>
+                    </div>
+                </div>
+                <div class="vt-script-box hidden" id="vtScriptBox">
+                    <div class="vt-script-label"><i class="fas fa-quote-right"></i> نص الشرح</div>
+                    <div class="vt-script-text" id="vtText"></div>
+                </div>
+                <div class="vt-chat-section">
+                    <div class="vt-chat-title"><i class="fas fa-comments"></i> اسأل المدرس</div>
+                    <div class="vt-chat" id="vtChat"></div>
+                    <div class="vt-input-row">
+                        <input type="text" class="vt-student-input" id="vtStudentInput"
+                            placeholder="اكتب سؤالك للمدرس..." />
+                        <button class="vt-ask-btn" id="vtAskBtn" type="button"><i class="fas fa-paper-plane"></i>
+                            سؤال</button>
+                    </div>
+                </div>
+                <div class="vt-overlay" id="vtOverlay"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3.  توقّع أسئلة الامتحان -->
+    <div class="creative-modal" id="examOracleModal">
+        <div class="creative-modal-box">
+            <div class="creative-modal-header">
+                <div class="creative-modal-title">
+                    <div class="ct-icon" style="background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff">
+                        <i class="fas fa-gem"></i>
+                    </div>
+                    <span>توقّع أسئلة الامتحان</span>
+                </div>
+                <button class="creative-modal-close" id="closeExamOracleModal" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="creative-modal-body" id="examOracleContent">
+                <div class="eo-crystal-loading">
+                    <div class="eo-crystal">
+                        <div class="crystal-inner">
+                            <div class="crystal-glow"></div><i class="fas fa-eye"></i>
+                        </div>
+                        <div class="crystal-ring r1"></div>
+                        <div class="crystal-ring r2"></div>
+                        <div class="crystal-ring r3"></div>
+                    </div>
+                    <p class="eo-loading-text">جاري تحميل الأداة...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4.  بانٍ المعرفة -->
+    <div class="creative-modal" id="knowledgeBuilderModal">
+        <div class="creative-modal-box">
+            <div class="creative-modal-header">
+                <div class="creative-modal-title">
+                    <div class="ct-icon" style="background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff">
+                        <i class="fas fa-sitemap"></i>
+                    </div>
+                    <span>بانٍ المعرفة التراكمية</span>
+                </div>
+                <button class="creative-modal-close" id="closeKnowledgeBuilderModal" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="creative-modal-body" id="knowledgeBuilderContent">
+                <div class="kb-loading">
+                    <div class="kb-network-anim">
+                        <div class="kb-node-anim"></div>
+                        <div class="kb-node-anim"></div>
+                        <div class="kb-node-anim"></div>
+                        <div class="kb-node-anim"></div>
+                        <div class="kb-node-anim"></div>
+                        <div class="kb-node-anim"></div>
+                    </div>
+                    <p>جاري تحميل الأداة...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5.  مولّد المحتوى المرئي -->
+    <div class="creative-modal" id="contentVisualizerModal">
+        <div class="creative-modal-box">
+            <div class="creative-modal-header">
+                <div class="creative-modal-title">
+                    <div class="ct-icon" style="background:linear-gradient(135deg,#f43f5e,#ec4899);color:#fff">
+                        <i class="fas fa-chart-gantt"></i>
+                    </div>
+                    <span>مولّد المحتوى المرئي</span>
+                </div>
+                <button class="creative-modal-close" id="closeContentVisualizerModal" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="creative-modal-body" id="contentVisualizerContent">
+                <div class="cv-home">
+                    <p class="cv-intro">اختر نوع المحتوى المرئي من المحاضرة:</p>
+                    <div class="cv-options-grid">
+                        <button class="cv-option-btn">
+                            <div class="cv-opt-icon" style="--c:#6366f1"><i class="fas fa-stream"></i></div>
+                            <h4>خط زمني</h4>
+                            <p>ترتيب المفاهيم زمنياً</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✨ Creative Tools JS -->
+    <script src="../js/ai_creative_tools.js"></script>
+
+</body>
+
+</html>
